@@ -1,0 +1,40 @@
+{
+  "format": "unquiet-mile-sculpture",
+  "formatVersion": 1,
+  "id": "sculpture.placeholder-three",
+  "name": "Three stacked figures (placeholder)",
+  "placeholder": true,
+  "geofence": { "latitude": 38.403476349032346, "longitude": -122.82960212067599, "radiusM": 35 },
+  "figures": [
+    {
+      "id": "top", "name": "Top",
+      "personality": "PLACEHOLDER. Pompous. Believes being on top makes him the leader.",
+      "voice": { "pitch": 0.75, "rate": 0.9, "pan": -0.35 },
+      "eyeColor": "#FF6A2A", "swayDeg": 2.0, "headTurn": 0.10, "glanceAtPlayer": 0.15
+    },
+    {
+      "id": "middle", "name": "Middle",
+      "personality": "PLACEHOLDER. Anxious and squashed. Agrees with whoever spoke last.",
+      "voice": { "pitch": 1.35, "rate": 1.15, "pan": 0.0 },
+      "eyeColor": "#FFB02A", "swayDeg": 1.5, "headTurn": 0.14, "glanceAtPlayer": 0.25
+    },
+    {
+      "id": "bottom", "name": "Bottom",
+      "personality": "PLACEHOLDER. Weary. Carries the others and never lets them forget it.",
+      "voice": { "pitch": 0.6, "rate": 0.8, "pan": 0.35 },
+      "eyeColor": "#E03A2A", "swayDeg": 0.8, "headTurn": 0.06, "glanceAtPlayer": 0.05
+    }
+  ],
+  "lines": [
+    { "speaker": "top", "text": "Placeholder line. I can see the whole street from up here.", "lookAt": "middle" },
+    { "speaker": "bottom", "text": "Placeholder line. And whose shoulders are you standing on?", "lookAt": "top" },
+    { "speaker": "middle", "text": "Placeholder line. Please don't start this again.", "lookAt": "bottom" },
+    { "speaker": "top", "text": "Placeholder line. Someone is watching us.", "lookAt": "player" },
+    { "speaker": "middle", "text": "Placeholder line. Don't look at them. Look at the hedge.", "lookAt": "top" },
+    { "speaker": "bottom", "text": "Placeholder line. My knees have been rusting since spring.", "lookAt": null },
+    { "speaker": "top", "text": "Placeholder line. A leader does not complain about knees.", "lookAt": "bottom" },
+    { "speaker": "middle", "text": "Placeholder line. Is it still watching?", "lookAt": "player" }
+  ],
+  "pauseSec": { "min": 1.5, "max": 5.0 },
+  "loopPauseSec": 12
+}

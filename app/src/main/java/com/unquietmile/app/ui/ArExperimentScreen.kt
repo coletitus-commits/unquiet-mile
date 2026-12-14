@@ -145,6 +145,8 @@ fun ArExperimentScreen(locationId: String?, experimentId: String, onBack: () -> 
 
         if (exp.id == ArExperiments.TRANSITION) {
             TransitionLayer(locationId, photos, o, here, onComplete = { fire("The Victorian scene is fully revealed.") })
+        } else if (exp.id == ArExperiments.SCULPTURE) {
+            LivingSculptureLayer(loc, photos, o, elev, here, if (lensOn) lensSettings else LensSettings()) { fire(it) }
         } else BoxWithConstraints(Modifier.fillMaxSize()) {
             val density = LocalDensity.current
             val wPx = with(density) { maxWidth.toPx() }
@@ -255,7 +257,7 @@ fun ArExperimentScreen(locationId: String?, experimentId: String, onBack: () -> 
                     colors = FilterChipDefaults.filterChipColors(containerColor = Color.Black.copy(alpha = 0.45f), labelColor = Color.White),
                 )
             }
-            if (exp.id != ArExperiments.TRANSITION) {
+            if (exp.id != ArExperiments.TRANSITION && exp.id != ArExperiments.SCULPTURE) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     anchors.forEachIndexed { i, a ->
                         FilterChip(

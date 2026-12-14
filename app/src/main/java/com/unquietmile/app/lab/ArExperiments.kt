@@ -23,8 +23,10 @@ object ArExperiments {
     const val DOORWAY = "doorway"
     const val TRANSITION = "transition"
     const val ENVIRONMENT = "environment"
+    const val SCULPTURE = "sculpture"
 
     val all = listOf(
+        ArExperiment(SCULPTURE, "Living sculpture", "The sculpture wakes: each figure sways, turns its head, talks and bickers with the others. Mark each face on a photo as \"Head\" first.", true),
         ArExperiment(ENVELOPE, "Sealed envelope", "A wax-sealed envelope hangs at the spot. Tap to open a placeholder letter.", true, -5f),
         ArExperiment(EVIDENCE, "Tap-to-collect evidence", "Three placeholder clues scattered around the spot. Find and tap each one.", true, -10f),
         ArExperiment(LANTERN, "Antique lantern", "A flickering lantern with a glow that lights the scene around it.", true, -8f),
