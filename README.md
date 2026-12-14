@@ -22,8 +22,11 @@ A field tool for surveying real places that may later become scenes in a mystery
 
 ## Building
 
-GitHub Actions builds `app-debug.apk` on every push (see the Actions tab, artifact
-`UnquietMile-debug-apk`). Locally: install Android Studio, open this folder, press Run.
+Command line (Linux, JDK 17+): run `scripts/setup-android-sdk.sh` once (installs the SDK into
+`~/android-sdk` and writes `local.properties`), then `./gradlew :app:testDebugUnitTest :app:assembleDebug`.
+The APK lands in `app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions also builds it on every
+push when Actions is available (artifact `UnquietMile-debug-apk`). Or open this folder in Android Studio
+and press Run.
 
 The debug signing key is checked in (`app/debug.keystore`) on purpose so every build installs
 over the previous one without wiping saved locations. It is not a secret and must never be used
