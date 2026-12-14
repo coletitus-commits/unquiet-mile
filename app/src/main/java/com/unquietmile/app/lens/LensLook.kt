@@ -26,6 +26,8 @@ data class LensSettings(
     val fog: Float = 0f,
     /** Gaslight flicker of the overall light. */
     val flicker: Float = 0f,
+    /** 0..1 blend toward a live ink-engraving drawing (Android 13+). */
+    val engraving: Float = 0f,
 ) {
     val isPlain get() = this == LensSettings()
 }
@@ -40,6 +42,7 @@ object LensLooks {
         LensPreset("Victorian Sepia", LensSettings(saturation = 0f, sepia = 1f, contrast = 1.2f, darkness = 0.05f, grain = 0.45f, vignette = 0.6f), true),
         LensPreset("Cold Desaturated", LensSettings(saturation = 0.25f, warmth = -0.7f, contrast = 1.15f, darkness = 0.15f, grain = 0.2f, vignette = 0.45f), true),
         LensPreset("Warm Gaslight", LensSettings(saturation = 0.75f, warmth = 0.85f, contrast = 1.1f, darkness = 0.25f, grain = 0.25f, vignette = 0.75f, flicker = 0.5f), true),
+        LensPreset("Victorian Engraving", LensSettings(contrast = 1.1f, engraving = 1f, grain = 0.12f, vignette = 0.55f), true),
         LensPreset("Fog Bound", LensSettings(saturation = 0.4f, warmth = -0.2f, contrast = 0.9f, darkness = 0.1f, grain = 0.2f, vignette = 0.5f, fog = 0.85f), true),
         plain,
     )

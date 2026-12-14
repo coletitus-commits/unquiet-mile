@@ -177,6 +177,7 @@ fun TunePanel(s: LensSettings, onChange: (LensSettings) -> Unit, onSave: (() -> 
         row("Grain", s.grain, 0f..1f) { s.copy(grain = it) }
         row("Vignette", s.vignette, 0f..1f) { s.copy(vignette = it) }
         row("Gaslight", s.flicker, 0f..1f) { s.copy(flicker = it) }
+        row("Engraving", s.engraving, 0f..1f) { s.copy(engraving = it) }
         Row {
             TextButton(onClick = { onChange(LensSettings()) }) { Text("Reset") }
             if (onDelete != null) TextButton(onClick = onDelete) { Text("Delete preset") }

@@ -74,9 +74,14 @@ fun rememberCameraPreview(): PreviewView {
 @Composable
 fun LensCameraLayer(previewView: PreviewView, settings: LensSettings, compare: Boolean = false, modifier: Modifier = Modifier) {
     LaunchedEffect(settings, compare) {
+        val density = previewView.resources.displayMetrics.density
         if (compare || settings.isPlain) {
+            EngravingShader.apply(previewView, null, 0f, density)
             previewView.setLayerType(View.LAYER_TYPE_NONE, null)
+        } else if (settings.engraving > 0f && EngravingShader.apply(previewView, ColorMatrixColorFilter(LensLooks.matrix(settings)), settings.engraving, density)) {
+            // Engraving (with the colour look chained underneath) is on.
         } else {
+            EngravingShader.apply(previewView, null, 0f, density)
             val paint = Paint().apply { colorFilter = ColorMatrixColorFilter(LensLooks.matrix(settings)) }
             previewView.setLayerType(View.LAYER_TYPE_HARDWARE, paint)
         }

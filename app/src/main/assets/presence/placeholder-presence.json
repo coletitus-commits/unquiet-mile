@@ -1,0 +1,16 @@
+{
+  "format": "unquiet-mile-presence",
+  "formatVersion": 1,
+  "id": "presence.placeholder",
+  "name": "Placeholder presence",
+  "placeholder": true,
+  "darkness": 0.96,
+  "fadeInSec": 4,
+  "lanternRadius": 0.28,
+  "lanternFlicker": 0.35,
+  "clue": { "headingOffsetDeg": 35, "elevationOffsetDeg": -10, "icon": "envelope", "holdSec": 1.0 },
+  "whisperAudio": null,
+  "whisperVolume": 0.6,
+  "foundAudio": null,
+  "foundText": "PLACEHOLDER. The darkness lifts. A real clue from the story would be here."
+}

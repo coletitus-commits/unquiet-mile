@@ -145,6 +145,8 @@ fun ArExperimentScreen(locationId: String?, experimentId: String, onBack: () -> 
 
         if (exp.id == ArExperiments.TRANSITION) {
             TransitionLayer(locationId, photos, o, here, onComplete = { fire("The Victorian scene is fully revealed.") })
+        } else if (exp.id == ArExperiments.PRESENCE) {
+            PresenceLayer(anchor, o, elev) { fire(it) }
         } else if (exp.id == ArExperiments.SCULPTURE) {
             LivingSculptureLayer(loc, photos, o, elev, here, if (lensOn) lensSettings else LensSettings()) { fire(it) }
         } else BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -343,7 +345,7 @@ private fun PlaceholderCard(title: String, body: String, onClose: () -> Unit) {
 }
 
 @Composable
-private fun LabEnvelope(modifier: Modifier, scale: Float) {
+internal fun LabEnvelope(modifier: Modifier, scale: Float) {
     Canvas(modifier) {
         val w = size.width * scale; val h = size.height * scale
         val left = (size.width - w) / 2; val top = (size.height - h) / 2
@@ -356,7 +358,7 @@ private fun LabEnvelope(modifier: Modifier, scale: Float) {
 }
 
 @Composable
-private fun Lantern(flick: Float) {
+internal fun Lantern(flick: Float) {
     Canvas(Modifier.fillMaxSize()) {
         val w = size.width; val h = size.height
         val iron = Color(0xFF1B1712)
