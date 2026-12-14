@@ -96,12 +96,17 @@ fun EditLocationScreen(
     onBack: () -> Unit,
     onAddPhotos: () -> Unit,
     onOpenPhoto: (String) -> Unit,
+    onArtwork: () -> Unit = {},
+    onArLab: () -> Unit = {},
+    onAlign: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val repo = rememberRepository()
     val scope = rememberCoroutineScope()
     val stored by repo.location(locationId).collectAsStateWithLifecycle(initialValue = null)
     val photos by repo.photos(locationId).collectAsStateWithLifecycle(initialValue = emptyList())
+    val labDao = rememberLabDao()
+    val arTests by remember(locationId) { labDao.observeArTestsFor(locationId) }.collectAsStateWithLifecycle(initialValue = emptyList())
     val notes by repo.voiceNotes(locationId).collectAsStateWithLifecycle(initialValue = emptyList())
 
     var draft by remember { mutableStateOf<SurveyLocation?>(null) }
@@ -220,6 +225,27 @@ fun EditLocationScreen(
                 OutlinedButton(onClick = { pickVictorian.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
                     Icon(Icons.Filled.Brush, null); Spacer(Modifier.width(6.dp)); Text("Victorian artwork")
                 }
+            }
+
+            HorizontalDivider()
+            SectionTitle("Workshop")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (photos.any { it.kind == PhotoKinds.VICTORIAN }) OutlinedButton(onClick = onArtwork) { Text("Before / after") }
+                photos.firstOrNull { it.kind == PhotoKinds.REFERENCE && it.headingDeg != null }?.let { ref ->
+                    OutlinedButton(onClick = { onAlign(ref.id) }) { Text("Retake lined up") }
+                }
+                OutlinedButton(onClick = onArLab) { Text("AR Lab here") }
+            }
+            if (arTests.isNotEmpty()) {
+                arTests.take(6).forEach { t ->
+                    Text(
+                        "${com.unquietmile.app.lab.ArExperiments.byId[t.experiment]?.name ?: t.experiment}: ${com.unquietmile.app.data.ArRatings.label(t.rating)}" +
+                            (if (t.notes.isNotBlank()) " · ${t.notes}" else "") + " · ${Fmt.date(t.testedAt)}",
+                        style = MaterialTheme.typography.bodySmall, color = ratingColor(t.rating),
+                    )
+                }
+            } else {
+                Text("No AR experiments recorded here yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
             HorizontalDivider()

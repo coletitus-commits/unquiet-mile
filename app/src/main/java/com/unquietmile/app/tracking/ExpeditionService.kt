@@ -134,6 +134,7 @@ class ExpeditionService : Service() {
                 if (open != null && open.status == ExpeditionStatus.ACTIVE) begin(open) else shutDown()
             }
             ACTION_PAUSE -> end(ExpeditionStatus.PAUSED)
+            ACTION_REPLAY -> (application as UnquietApp).audio.replayLast()
             ACTION_FINISH -> {
                 if (expedition == null) {
                     dao.openExpedition()?.let { dao.upsertExpedition(it.copy(status = ExpeditionStatus.FINISHED, endedAt = System.currentTimeMillis())) }
@@ -215,6 +216,9 @@ class ExpeditionService : Service() {
             }
             save()
             publish()
+            if (result.addedM > 0 || result.verdict == FixVerdict.ANCHOR) {
+                (application as UnquietApp).audio.onPosition(l, e.id, expedition?.distanceM ?: e.distanceM)
+            }
         }
     }
 
@@ -307,6 +311,10 @@ class ExpeditionService : Service() {
             this, 1, Intent(this, ExpeditionService::class.java).setAction(ACTION_PAUSE),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+        val replay = PendingIntent.getService(
+            this, 2, Intent(this, ExpeditionService::class.java).setAction(ACTION_REPLAY),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
         val text = if (live == null) "Starting…" else
             "%.2f mi · %,d steps".format(Locale.US, live.distanceM / 1609.344, live.steps)
         return NotificationCompat.Builder(this, CHANNEL_ID)
@@ -318,6 +326,7 @@ class ExpeditionService : Service() {
             .setSilent(true)
             .setContentIntent(open)
             .addAction(0, "Pause", pause)
+            .addAction(0, "Replay narration", replay)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
     }
@@ -350,6 +359,7 @@ class ExpeditionService : Service() {
         const val ACTION_PAUSE = "pause"
         const val ACTION_FINISH = "finish"
         const val ACTION_RESTORE = "restore"
+        const val ACTION_REPLAY = "replay"
         private const val CHANNEL_ID = "expedition"
         private const val NOTIFICATION_ID = 42
     }

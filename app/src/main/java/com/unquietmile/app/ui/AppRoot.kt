@@ -110,9 +110,42 @@ fun AppRoot() {
                         onExport = { nav.navigate("export") },
                     )
                 },
+                workshop = {
+                    WorkshopScreen(
+                        onLens = { nav.navigate("lab/lens") },
+                        onAr = { nav.navigate("lab/ar") },
+                        onArtwork = { nav.navigate("lab/artwork") },
+                        onAudio = { nav.navigate("lab/audio") },
+                        onBackup = { nav.navigate("lab/backup") },
+                    )
+                },
             )
         }
         composable("settings") { SettingsScreen(onBack = back) }
+        composable("lab/lens") { LabLensScreen(back) }
+        composable(
+            "lab/ar?locationId={locationId}",
+            arguments = listOf(navArgument("locationId") { type = NavType.StringType; nullable = true; defaultValue = null }),
+        ) {
+            ArLabScreen(it.arguments?.getString("locationId"), back) { loc, x ->
+                nav.navigate("lab/ar/run/$x" + (loc?.let { l -> "?locationId=$l" } ?: ""))
+            }
+        }
+        composable(
+            "lab/ar/run/{experiment}?locationId={locationId}",
+            arguments = listOf(navArgument("locationId") { type = NavType.StringType; nullable = true; defaultValue = null }),
+        ) { ArExperimentScreen(it.arguments?.getString("locationId"), it.arguments?.getString("experiment") ?: "", back) }
+        composable("lab/artwork") { ArtworkListScreen(back) { id -> nav.navigate("lab/artwork/$id") } }
+        composable("lab/artwork/{id}") { entry ->
+            val id = entry.arguments?.getString("id") ?: return@composable
+            ArtworkViewerScreen(
+                id, back,
+                onAlign = { photoId -> nav.navigate("capture?locationId=$id&ghost=$photoId") },
+                onLive = { nav.navigate("lab/ar/run/${com.unquietmile.app.lab.ArExperiments.TRANSITION}?locationId=$id") },
+            )
+        }
+        composable("lab/audio") { AudioBenchScreen(back) }
+        composable("lab/backup") { BackupScreen(back) }
         composable("case/letter/{id}") { LetterScreen(it.arguments?.getString("id") ?: "", back) }
         composable(
             "case/encounter/{id}?remote={remote}",
@@ -137,11 +170,15 @@ fun AppRoot() {
             arguments = listOf(navArgument("encounter") { type = NavType.StringType; nullable = true; defaultValue = null }),
         ) { LensScreen(it.arguments?.getString("encounter"), back) }
         composable(
-            "capture?locationId={locationId}",
-            arguments = listOf(navArgument("locationId") { type = NavType.StringType; nullable = true; defaultValue = null }),
+            "capture?locationId={locationId}&ghost={ghost}",
+            arguments = listOf(
+                navArgument("locationId") { type = NavType.StringType; nullable = true; defaultValue = null },
+                navArgument("ghost") { type = NavType.StringType; nullable = true; defaultValue = null },
+            ),
         ) { entry ->
             val existing = entry.arguments?.getString("locationId")
             CaptureScreen(
+                ghostPhotoId = entry.arguments?.getString("ghost"),
                 existingLocationId = existing,
                 onFinished = { id ->
                     if (existing != null || id == null) {
@@ -159,6 +196,9 @@ fun AppRoot() {
                 onBack = { nav.popBackStack() },
                 onAddPhotos = { nav.navigate("capture?locationId=$id") },
                 onOpenPhoto = { nav.navigate("photo/$it") },
+                onArtwork = { nav.navigate("lab/artwork/$id") },
+                onArLab = { nav.navigate("lab/ar?locationId=$id") },
+                onAlign = { photoId -> nav.navigate("capture?locationId=$id&ghost=$photoId") },
             )
         }
         composable("photo/{id}") { entry ->

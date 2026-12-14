@@ -3,6 +3,10 @@ package com.unquietmile.app.export
 import android.content.Context
 import android.net.Uri
 import com.unquietmile.app.BuildConfig
+import com.unquietmile.app.UnquietApp
+import com.unquietmile.app.data.ArTestResult
+import com.unquietmile.app.data.AudioTriggers
+import com.unquietmile.app.lab.ArExperiments
 import com.unquietmile.app.data.FeatureMarker
 import com.unquietmile.app.data.SurveyLocation
 import com.unquietmile.app.data.SurveyPhoto
@@ -35,6 +39,8 @@ data class ExportOptions(
     val includeVoiceNotes: Boolean = true,
     val resizePhotos: Boolean = true,
     val maxPhotoDim: Int = 2048,
+    /** Export only these locations (null = all). Private ones still need [includePrivate]. */
+    val onlyIds: Set<String>? = null,
 )
 
 data class ImportResult(val locations: Int, val photos: Int, val voiceNotes: Int, val skippedFiles: Int)
@@ -52,7 +58,11 @@ object LocationArchive {
     suspend fun export(context: Context, repo: SurveyRepository, options: ExportOptions): File =
         withContext(Dispatchers.IO) {
             val dao = repo.dao
-            val locations = dao.allLocations().filter { options.includePrivate || !it.isPrivate }
+            val lab = (context.applicationContext as UnquietApp).database.labDao()
+            val cues = lab.allCues()
+            val locations = dao.allLocations()
+                .filter { options.includePrivate || !it.isPrivate }
+                .filter { options.onlyIds == null || it.id in options.onlyIds }
             val outDir = File(context.cacheDir, "exports").apply {
                 mkdirs()
                 listFiles()?.forEach { it.delete() }
@@ -89,7 +99,17 @@ object LocationArchive {
                         zip.closeEntry()
                         VoiceNoteDto(n.id, name, iso(n.recordedAt), n.durationMs / 1000.0, n.caption)
                     }
-                    locationToDto(loc, folder, photoDtos, noteDtos)
+                    locationToDto(loc, folder, photoDtos, noteDtos).copy(
+                        arTests = lab.arTestsFor(loc.id).map { t ->
+                            ArTestDto(
+                                t.id, t.experiment, ArExperiments.byId[t.experiment]?.name ?: t.experiment, t.rating, t.notes,
+                                iso(t.testedAt), t.latitude, t.longitude, t.accuracyM, t.headingDeg?.round1(), t.elevationDeg?.round1(),
+                            )
+                        },
+                        audioCues = cues.filter { it.locationId == loc.id }.map { c ->
+                            AudioCueDto(c.title, c.kind, c.trigger, c.radiusM.takeIf { c.trigger == AudioTriggers.PLACE }, c.arExperiment)
+                        },
+                    )
                 }
 
                 val manifest = ExportManifest(
@@ -239,6 +259,9 @@ object LocationArchive {
         - `featureMarkers` mark spots inside a photo (a window, a doorway, a rooftop)
           where something could later be placed in augmented reality. `x` and `y` go
           from 0 to 1 across the upright image, starting at the top-left corner.
+        - `arTests` record AR Laboratory trials at the place: which effect was tried
+          (`experiment`), and whether it `works`, was `shaky` or `fails` there.
+        - `audioCues` list test sounds linked to the place and what triggers them.
         - `safePublicViewingArea` and `safetyNotes` describe where the player should
           stand. Never design a step that needs trespassing, crossing a dangerous road
           or visiting at night.
@@ -266,10 +289,10 @@ object LocationArchive {
                         val entry = zf.getEntry("manifest.json")
                             ?: error("This ZIP has no manifest.json, so it wasn't made by the Location Creator.")
                         val text = zf.getInputStream(entry).use { it.readBytes().toString(Charsets.UTF_8) }
-                        applyManifest(repo, parse(text)) { path -> path?.let { zf.getEntry(it) }?.let { e -> { zf.getInputStream(e) } } }
+                        applyManifest((context.applicationContext as UnquietApp).database.labDao(), repo, parse(text)) { path -> path?.let { zf.getEntry(it) }?.let { e -> { zf.getInputStream(e) } } }
                     }
                 } else {
-                    applyManifest(repo, parse(tmp.readText())) { null }
+                    applyManifest((context.applicationContext as UnquietApp).database.labDao(), repo, parse(tmp.readText())) { null }
                 }
             } finally {
                 tmp.delete()
@@ -284,6 +307,7 @@ object LocationArchive {
     }
 
     private suspend fun applyManifest(
+        lab: com.unquietmile.app.data.LabDao,
         repo: SurveyRepository,
         manifest: ExportManifest,
         open: (String?) -> (() -> java.io.InputStream)?,
@@ -371,6 +395,16 @@ object LocationArchive {
                     VoiceNote(nid, id, fileName, parseIso(n.recordedAt) ?: now, (n.durationSec * 1000).toLong(), n.caption)
                 )
                 notes++
+            }
+
+            for (t in dto.arTests) {
+                lab.upsertArTest(
+                    ArTestResult(
+                        id = safeId(t.id), locationId = id, experiment = t.experiment, rating = t.rating, notes = t.notes,
+                        testedAt = parseIso(t.testedAt) ?: now, latitude = t.latitude, longitude = t.longitude,
+                        accuracyM = t.gpsAccuracyM, headingDeg = t.cameraHeadingDeg, elevationDeg = t.cameraElevationDeg,
+                    )
+                )
             }
         }
         return ImportResult(locs, photos, notes, skipped)
