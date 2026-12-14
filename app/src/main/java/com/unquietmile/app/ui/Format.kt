@@ -21,7 +21,7 @@ object Fmt {
 
     fun heading(deg: Float?) = deg?.let { "${it.roundToInt()}° ${OrientationTracker.cardinal(it)}" } ?: "—"
 
-    /** Distance in feet/miles, which is what Hank's walking goals use. */
+    /** Distance in feet/miles. */
     fun distance(meters: Float?): String {
         meters ?: return ""
         val feet = meters * 3.28084f
