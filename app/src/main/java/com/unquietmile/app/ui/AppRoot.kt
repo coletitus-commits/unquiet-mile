@@ -82,15 +82,60 @@ fun AppRoot() {
     }
 
     val nav = rememberNavController()
-    NavHost(navController = nav, startDestination = "list") {
-        composable("list") {
-            LocationListScreen(
-                onNew = { nav.navigate("capture") },
-                onOpen = { nav.navigate("edit/$it") },
-                onMap = { nav.navigate("map") },
-                onExport = { nav.navigate("export") },
+    val caseNav = remember(nav) {
+        CaseNav(
+            letter = { nav.navigate("case/letter/$it") },
+            encounter = { id, remote -> nav.navigate("case/encounter/$id?remote=$remote") },
+            dialogue = { nav.navigate("case/dialogue/$it") },
+            puzzle = { nav.navigate("case/puzzle/$it") },
+            notebook = { nav.navigate("case/notebook") },
+            journal = { nav.navigate("case/journal") },
+            theory = { nav.navigate("case/theory") },
+            places = { nav.navigate("case/places") },
+            lens = { id -> nav.navigate(if (id == null) "lens" else "lens?encounter=$id") },
+            settings = { nav.navigate("case/settings") },
+        )
+    }
+    val back: () -> Unit = { nav.popBackStack() }
+    NavHost(navController = nav, startDestination = "home") {
+        composable("home") {
+            HomeScreen(
+                onSettings = { nav.navigate("settings") },
+                casebook = { CasebookScreen(caseNav) },
+                survey = {
+                    LocationListScreen(
+                        onNew = { nav.navigate("capture") },
+                        onOpen = { nav.navigate("edit/$it") },
+                        onMap = { nav.navigate("map") },
+                        onExport = { nav.navigate("export") },
+                    )
+                },
             )
         }
+        composable("settings") { SettingsScreen(onBack = back) }
+        composable("case/letter/{id}") { LetterScreen(it.arguments?.getString("id") ?: "", back) }
+        composable(
+            "case/encounter/{id}?remote={remote}",
+            arguments = listOf(navArgument("remote") { type = NavType.BoolType; defaultValue = false }),
+        ) {
+            EncounterScreen(
+                id = it.arguments?.getString("id") ?: "",
+                remote = it.arguments?.getBoolean("remote") ?: false,
+                onBack = back,
+                onLens = { id -> nav.navigate("lens?encounter=$id") },
+            )
+        }
+        composable("case/dialogue/{id}") { DialogueScreen(it.arguments?.getString("id") ?: "", back) }
+        composable("case/puzzle/{id}") { PuzzleScreen(it.arguments?.getString("id") ?: "", back) }
+        composable("case/notebook") { NotebookScreen(back) }
+        composable("case/journal") { JournalScreen(back) }
+        composable("case/theory") { TheoryScreen(back) }
+        composable("case/places") { CasePlacesScreen(back) }
+        composable("case/settings") { StorySettingsScreen(back) }
+        composable(
+            "lens?encounter={encounter}",
+            arguments = listOf(navArgument("encounter") { type = NavType.StringType; nullable = true; defaultValue = null }),
+        ) { LensScreen(it.arguments?.getString("encounter"), back) }
         composable(
             "capture?locationId={locationId}",
             arguments = listOf(navArgument("locationId") { type = NavType.StringType; nullable = true; defaultValue = null }),
@@ -102,7 +147,7 @@ fun AppRoot() {
                     if (existing != null || id == null) {
                         nav.popBackStack()
                     } else {
-                        nav.navigate("edit/$id") { popUpTo("list") }
+                        nav.navigate("edit/$id") { popUpTo("home") }
                     }
                 },
             )

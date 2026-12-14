@@ -28,6 +28,8 @@ object Fmt {
         return if (feet < 1000) "${feet.roundToInt()} ft" else "%.2f mi".format(Locale.US, meters / 1609.344f)
     }
 
+    fun miles(m: Double) = "%.2f mi".format(Locale.US, m / 1609.344)
+
     fun date(ms: Long?) = ms?.let { SimpleDateFormat("MMM d, yyyy h:mm a", Locale.US).format(Date(it)) } ?: "—"
 
     fun duration(ms: Long): String {
