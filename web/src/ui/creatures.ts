@@ -144,7 +144,7 @@ export function creatureLayer(
   });
   const place = () => {
     const cw = wrap.clientWidth, ch = wrap.clientHeight, iw = img.naturalWidth || 4, ih = img.naturalHeight || 3;
-    const sc = Math.min(cw / iw, ch / ih), dw = iw * sc, dh = ih * sc, ox = (cw - dw) / 2, oy = (ch - dh) / 2;
+    const sc = (wrap.closest(".cover") ? Math.max : Math.min)(cw / iw, ch / ih), dw = iw * sc, dh = ih * sc, ox = (cw - dw) / 2, oy = (ch - dh) / 2;
     for (const [p, b] of nodes) {
       const hh = p.h * dh, ww = p.puppet === "video" ? hh * 0.8 : hh * (100 / 140);
       b.style.cssText = `left:${ox + p.x * dw - ww / 2}px;top:${oy + p.y * dh - hh / 2}px;width:${ww}px;height:${hh}px`;

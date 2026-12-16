@@ -14,7 +14,7 @@ const FRAG = `
 precision mediump float;
 varying vec2 vUv;
 uniform sampler2D uWake, uVeil;
-uniform float uHasVeil, uImgA, uTime, uP, uMode;
+uniform float uHasVeil, uImgA, uTime, uP, uMode, uCover;
 uniform vec2 uRes;
 uniform float uDistort, uShadow, uFog, uFogSpeed, uGrain, uVig, uHue, uSat, uCon, uMotes, uBreath, uGlow;
 
@@ -43,8 +43,9 @@ vec3 veilFromWake(vec3 c) {
 void main() {
   // Fit the 4:3 photo inside the canvas (letterboxed), like object-fit: contain.
   vec2 uv = vUv; float ca = uRes.x / uRes.y; vec2 iuv = uv;
-  if (ca > uImgA) iuv.x = (uv.x - 0.5) * ca / uImgA + 0.5; else iuv.y = (uv.y - 0.5) * uImgA / ca + 0.5;
-  if (iuv.x < 0.0 || iuv.x > 1.0 || iuv.y < 0.0 || iuv.y > 1.0) { gl_FragColor = vec4(0.04, 0.05, 0.05, 1.0); return; }
+  // Or fill it and crop (object-fit: cover) when the stage has the "cover" class (field view).
+  if ((ca > uImgA) != (uCover > 0.5)) iuv.x = (uv.x - 0.5) * ca / uImgA + 0.5; else iuv.y = (uv.y - 0.5) * uImgA / ca + 0.5;
+  if (iuv.x < 0.0 || iuv.x > 1.0 || iuv.y < 0.0 || iuv.y > 1.0) { gl_FragColor = vec4(0.0); return; }
   float t = uTime;
   float n = fbm(iuv * 3.0 + vec2(t * 0.03, -t * 0.02));
   float m;
@@ -239,6 +240,7 @@ function frame(now: number) {
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, f.tex[1]);
   gl.uniform1f(u("uHasVeil"), f.hasVeil ? 1 : 0);
   gl.uniform1f(u("uImgA"), f.imgA);
+  gl.uniform1f(u("uCover"), c.closest(".cover") ? 1 : 0);
   gl.uniform2f(u("uRes"), w, h);
   gl.uniform1f(u("uTime"), still ? 0 : (now - f.t0) / 1000);
   gl.uniform1f(u("uP"), f.p);

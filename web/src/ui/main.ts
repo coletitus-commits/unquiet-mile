@@ -179,10 +179,11 @@ function describe(e: GameEvent): string | null {
 
 // ------------------------------------------------------------------ routing
 
-type Route = "lab" | "map" | "scene" | "optics" | "kit" | "creator" | "journal" | "ledger" | "playtest" | "profile";
-const ROUTES: [Route, string][] = [["lab", "Lab"], ["map", "Map"], ["scene", "Scene"], ["optics", "Spectacles"], ["kit", "Field kit"], ["creator", "Creator"], ["journal", "Journal"], ["ledger", "Ledger"], ["playtest", "Playtest"], ["profile", "Profile"]];
+type Route = "field" | "lab" | "map" | "scene" | "optics" | "kit" | "creator" | "journal" | "ledger" | "playtest" | "profile";
+const ROUTES: [Route, string][] = [["field", "Field view"], ["lab", "Lab"], ["map", "Map"], ["scene", "Scene"], ["optics", "Spectacles"], ["kit", "Field kit"], ["creator", "Creator"], ["journal", "Journal"], ["ledger", "Ledger"], ["playtest", "Playtest"], ["profile", "Profile"]];
 function route(): Route {
   const r = location.hash.replace(/^#\/?/, "") as Route;
+  if (!r) return matchMedia("(max-width: 700px)").matches ? "field" : "lab";
   return ROUTES.some(([k]) => k === r) ? r : "lab";
 }
 window.addEventListener("hashchange", () => render());
@@ -206,6 +207,7 @@ const EXPERIMENTS: { n: number; name: string; status: "ready" | "planned"; where
   { n: 14, name: "Rival Detectives", status: "ready", where: "ledger", note: "Opt-in league of five fictional rivals, ranked by distance only, who write when you pass them." },
   { n: 15, name: "Location Creator", status: "ready", where: "creator", note: "Developer tool: photos, Veil version, hotspots, creatures, dialogue and puzzles. Preview without visiting, export a package. Stays in your browser." },
   { n: 16, name: "Browser Companion", status: "ready", where: "playtest", note: "This page. Playtest tab has the command box, state and trace." },
+  { n: 18, name: "Field View (mobile)", status: "ready", where: "field", note: "Camera-first, full screen: brass Spectacles button, lens dial, journal and kit shortcuts, dialogue over the scene, safety check before anything opens. The camera here is a browser stand-in, not AR." },
   { n: 17, name: "Developer Controls", status: "ready", where: "playtest", note: "Spawn anomalies, reset one experiment, move, set the clock." },
 ];
 
@@ -339,7 +341,7 @@ function hotspotLayer(hs: [Json, number][], img: HTMLImageElement, wrap: HTMLEle
   const place = () => {
     wrap.querySelectorAll(".hotspot").forEach((n) => n.remove());
     const cw = wrap.clientWidth, ch = wrap.clientHeight, iw = img.naturalWidth || 4, ih = img.naturalHeight || 3;
-    const sc = Math.min(cw / iw, ch / ih), dw = iw * sc, dh = ih * sc, ox = (cw - dw) / 2, oy = (ch - dh) / 2;
+    const sc = (wrap.closest(".cover") ? Math.max : Math.min)(cw / iw, ch / ih), dw = iw * sc, dh = ih * sc, ox = (cw - dw) / 2, oy = (ch - dh) / 2;
     hs.forEach(([spot, i]) => {
       const w = Math.max((spot.w ?? 0.1) * dw, 44), hh = Math.max((spot.h ?? 0.1) * dh, 44);
       const b = h("button", { class: `hotspot anim-${spot.animation ?? "pulse"} ${done.has(i) ? "done" : ""} ${pendingBurstShown === i + 1 ? "burst" : ""}`, style: `left:${ox + spot.x * dw - w / 2}px;top:${oy + spot.y * dh - hh / 2}px;width:${w}px;height:${hh}px`, "aria-label": `Hotspot ${i + 1}`, onclick: () => act({ type: "HOTSPOT", index: i + 1 }) });
@@ -350,6 +352,31 @@ function hotspotLayer(hs: [Json, number][], img: HTMLImageElement, wrap: HTMLEle
   setTimeout(() => { if (pendingBurstShown === burst) pendingBurstShown = null; }, 900);
   if (img.complete) requestAnimationFrame(place); else img.addEventListener("load", place);
   new ResizeObserver(place).observe(wrap);
+}
+
+/** The photo stage of the open scene, with hotspots and creatures. Shared by the Scene tab and the field view. */
+function sceneStage(extraClass = "scene-stage"): { el: HTMLElement; hs: [Json, number][]; hiddenCount: number } | null {
+  const s = game.state;
+  if (!s.scene) return null;
+  const c2 = ctx();
+  const scope = s.scene.scope ?? "case";
+  const c = activeCase(c2, scope)!;
+  const en = c.def.encounters.get(s.scene.encounterId);
+  const pr = s.scene.via === "fallback" && en.fallback ? en.fallback : en.presentation;
+  const all = sceneHotspots(c2) as Json[];
+  const hs: [Json, number][] = all.map((x, i) => [x, i] as [Json, number]).filter(([x]) => x.when === undefined || cond(c2, c.def, c.cs, x.when));
+  const veil = s.veil?.state === "VEIL", lens = (s.veil?.lensId ?? "observer") as LensId;
+  const url = assetUrl(typeof pr.image === "object" ? pr.image?.standard : pr.image);
+  const { el, img } = opticsStage({ image: url, veilImage: assetUrl(pr.veilImage), veil, lens, label: "photo, simulated", extraClass });
+  const inst = scope === "explore" ? (s.explore?.completions[en.id] ?? 0) : 0;
+  const done = new Set(all.map((_x, i) => i).filter((i) => c.cs.hotspots.includes(inst > 0 ? `${en.id}@${inst}#${i}` : `${en.id}#${i}`)));
+  if (img) hotspotLayer(hs, img, el, done);
+  const pl = placementsOf(pr);
+  if (pl.length) {
+    backdrop = { encounterId: en.id, image: url, veilImage: assetUrl(pr.veilImage), placements: pl, scope };
+    if (img) creatureLayer(el, img, pl.map(resolvePlacement), { moods: {}, names: charName, onTap: (p) => tapCreature(en, p) });
+  }
+  return { el, hs, hiddenCount: all.length - hs.length };
 }
 
 function viewScene() {
@@ -379,16 +406,7 @@ function viewScene() {
       slider.addEventListener("input", () => { top.style.width = `${slider.value}%`; });
       parts.push(wrap, h("label", { class: "row" }, "Ordinary ", slider, " Darker"));
     } else {
-      const { el, img } = opticsStage({ image: url, veilImage: assetUrl(pr.veilImage), veil, lens, label: "photo, simulated", extraClass: "scene-stage" });
-      const inst = scope === "explore" ? (s.explore?.completions[en.id] ?? 0) : 0;
-      const done = new Set(all.map((_x, i) => i).filter((i) => c.cs.hotspots.includes(inst > 0 ? `${en.id}@${inst}#${i}` : `${en.id}#${i}`)));
-      if (img) hotspotLayer(hs, img, el, done);
-      const pl = placementsOf(pr);
-      if (pl.length) {
-        backdrop = { encounterId: en.id, image: url, veilImage: assetUrl(pr.veilImage), placements: pl, scope };
-        if (img) creatureLayer(el, img, pl.map(resolvePlacement), { moods: {}, names: charName, onTap: (p) => tapCreature(en, p) });
-      }
-      parts.push(el);
+      parts.push(sceneStage()!.el);
     }
     parts.push(spectaclesBar(veil, lens, hiddenCount));
     if (pr.line) parts.push(h("p", { class: "caption" }, line(pr.line)));
@@ -523,6 +541,11 @@ function regardMeter(v: number) {
 }
 
 function dialogueView() {
+  const { stage, body } = dialogueParts();
+  return h("div", { class: "panel dialogue" }, stage, body);
+}
+
+function dialogueParts(extraClass = "scene-stage dlg-stage"): { stage: HTMLElement | null; body: Child[] } {
   const s = game.state, dl = s.dialogue!;
   const c2 = ctx();
   const c = activeCase(c2, dl.scope ?? "case")!;
@@ -541,7 +564,7 @@ function dialogueView() {
   let stageEl: HTMLElement | null = null;
   if (backdrop && backdrop.placements.some((p) => p.character === d.with)) {
     const veil = s.veil?.state === "VEIL", lens = (s.veil?.lensId ?? "observer") as LensId;
-    const { el, img } = opticsStage({ image: backdrop.image, veilImage: backdrop.veilImage, veil, lens, label: "photo, simulated", extraClass: "scene-stage dlg-stage" });
+    const { el, img } = opticsStage({ image: backdrop.image, veilImage: backdrop.veilImage, veil, lens, label: "photo, simulated", extraClass });
     const moods: Record<string, Mood> = {};
     for (const p of backdrop.placements) if (p.character) moods[p.character] = p.character === who ? speakerMood : p.character === d.with ? (rel >= 2 ? "fond" : rel <= -2 ? "wary" : "neutral") : "neutral";
     if (img) creatureLayer(el, img, backdrop.placements.map(resolvePlacement), { speaker: who, moods, names: charName, onTap: () => {} });
@@ -552,8 +575,7 @@ function dialogueView() {
     if (optics.sound && key !== lastSpoken) murmur(sp?.puppet ?? "gargoyle", text(ln?.text));
   }
   lastSpoken = key;
-  return h("div", { class: "panel dialogue" },
-    stageEl,
+  return { stage: stageEl, body: [
     h("div", { class: "dlg-head" },
       h("div", { class: `portrait mood-${mood}`, "aria-hidden": "true" }, charName(who).replace(/^The /, "").slice(0, 1)),
       h("div", {},
@@ -568,7 +590,7 @@ function dialogueView() {
       ? h("ol", { class: "choices" }, choices.map((ch) => h("li", {}, h("button", { class: "choice", onclick: () => act({ type: "CHOOSE", choice: ch.id }) }, ch.choice.text,
           ch.choice.when ? h("span", { class: "tag ready" }, "Remembered") : null))))
       : h("button", { class: "btn", onclick: () => act({ type: "CONTINUE" }) }, node.end ? "End conversation" : "Continue"),
-    h("button", { class: "btn ghost small", onclick: () => act({ type: "LEAVE_DIALOGUE" }) }, "Step away (resume later)"));
+    h("button", { class: "btn ghost small", onclick: () => act({ type: "LEAVE_DIALOGUE" }) }, "Step away (resume later)")] };
 }
 
 const orderDraft: Record<string, number[]> = {};
@@ -934,6 +956,14 @@ function render() {
   const r = route();
   const app = document.getElementById("app")!;
   const focusedId = (document.activeElement as HTMLElement | null)?.getAttribute("aria-label");
+  document.body.classList.toggle("field-mode", r === "field");
+  if (r === "field") {
+    app.replaceChildren(viewField());
+    // On a tall phone the goggles fit the width instead of filling the height, so both eyepieces stay round and whole.
+    app.querySelectorAll(".field .goggles-frame").forEach((g) => g.setAttribute("preserveAspectRatio", innerWidth < innerHeight ? "xMidYMid meet" : "xMidYMid slice"));
+    if (pendingTransition) { playTransition(app.querySelector(".field-stage"), pendingTransition); pendingTransition = null; }
+    return;
+  }
   const view = r === "lab" ? viewLab() : r === "map" ? viewMap() : r === "scene" ? viewScene() : r === "optics" ? viewOptics() : r === "kit" ? viewKit() : r === "creator" ? viewCreator({ rerender: render, pack }) : r === "journal" ? viewJournal() : r === "ledger" ? viewLedger() : r === "playtest" ? viewPlaytest() : viewProfile();
   const busy = game.state.scene || game.state.dialogue || game.state.explore?.cs.pendingPuzzles.length || game.state.explore?.cs.pendingDialogues.length;
   app.replaceChildren(
@@ -946,6 +976,138 @@ function render() {
   );
   if (focusedId) (app.querySelector(`[aria-label="${CSS.escape(focusedId)}"]`) as HTMLElement | null)?.focus();
   if (pendingTransition) { playTransition(app.querySelector(".stage"), pendingTransition); pendingTransition = null; }
+}
+
+// ------------------------------------------------------------------ field view (camera-first, mobile)
+
+// The live camera is a browser stand-in for the Android camera: nothing is recorded, stored or uploaded,
+// and nothing is anchored in the world. Genuine AR (ARCore) belongs to the Android build.
+let camStream: MediaStream | null = null;
+let camVideo: HTMLVideoElement | null = null;
+let camError = "";
+let fieldSheet: "" | "walk" | "safety" | "lens" = "";
+let safetyThen: (() => void) | null = null;
+
+async function toggleCamera() {
+  if (camStream) { camStream.getTracks().forEach((tr) => tr.stop()); camStream = null; camVideo = null; render(); return; }
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+    camVideo = h("video", { muted: true, playsinline: true, autoplay: true, class: "layer cam" }) as HTMLVideoElement;
+    camVideo.srcObject = camStream; camVideo.muted = true; void camVideo.play().catch(() => {});
+    camError = "";
+  } catch { camError = "The camera isn't available here, so the field view uses the place photo."; }
+  render();
+}
+
+/** Asks for the same safety confirmation the rules require, then carries on. Never skips it. */
+function needSafeStop(then: () => void) {
+  const l = game.state.location;
+  if (l.stationary === true && l.safe === true) { then(); return; }
+  safetyThen = then; fieldSheet = "safety"; render();
+}
+
+function walkingBackdrop(): { image: string | null; veilImage: string | null } {
+  const c = activeCase(ctx(), "explore");
+  const spont = new Set(bundle.sandbox!.spontaneous);
+  const ens = c ? [...c.def.encounters.values()].filter((e) => !spont.has(e.id)) : [];
+  const near = ens.find((e) => game.state.location.nearby.includes(e.place)) ?? ens[0];
+  const pr = near?.presentation ?? {};
+  return { image: assetUrl(typeof pr.image === "object" ? pr.image?.standard : pr.image), veilImage: assetUrl(pr.veilImage) };
+}
+
+// Landscape screens fill and crop. Tall phones show the whole photo (so creatures and hotspots stay in view)
+// over a blurred copy of itself; Hank's own photos can be shot in portrait to fill the screen.
+const fieldFit = () => (innerWidth >= innerHeight ? "field-stage cover" : "field-stage");
+
+function viewField() {
+  const s = game.state, ex = s.explore!;
+  const veil = s.veil?.state === "VEIL", lens = (s.veil?.lensId ?? "observer") as LensId;
+  let stage: HTMLElement;
+  const sheet: Child[] = [];
+  const dp = s.dialogue ? dialogueParts(fieldFit()) : null;
+  if (dp?.stage) stage = dp.stage;
+  else if (s.scene) {
+    const ss = sceneStage(fieldFit())!;
+    stage = ss.el;
+    if (ss.hiddenCount) stage.append(h("div", { class: "field-hint" }, `${ss.hiddenCount} detail${ss.hiddenCount > 1 ? "s" : ""} need other optics.`));
+  } else if (camVideo) {
+    stage = h("div", { class: `stage field-stage cam-stage ${veil ? "veil-on" : "waking-on"}`, style: opticsStyle() },
+      camVideo,
+      h("div", { class: "veil-layer filter-only", "aria-hidden": "true" }, h("div", { class: `lens-overlay lens-${lens}` }), h("div", { class: "fog" }), h("div", { class: "grain" }), h("div", { class: "vignette" })),
+      h("span", { class: "stage-tag" }, veil ? "Veil (camera tint only)" : "Live camera", " · browser simulation, not AR"));
+  } else {
+    const b = walkingBackdrop();
+    stage = opticsStage({ image: b.image, veilImage: b.veilImage, veil, lens, label: "photo, simulated", extraClass: fieldFit() }).el;
+  }
+
+  // What's in front of you, as a card over the view.
+  if (dp) sheet.push(...dp.body);
+  else if (s.scene) {
+    sheet.push(h("div", { class: "field-row" },
+      h("strong", {}, encTitle(s.scene.encounterId)),
+      h("button", { class: "btn small", onclick: () => act({ type: "FINISH_SCENE" }) }, "Done here"),
+      h("button", { class: "btn small ghost", onclick: () => act({ type: "LEAVE_SCENE" }) }, "Leave")));
+  } else if (ex.cs.pendingDialogues.length) {
+    const d = ex.cs.pendingDialogues[0];
+    sheet.push(h("div", { class: "field-row" }, h("strong", {}, `${charName(pack().dialogues.get(d).with)} wants a word.`),
+      h("button", { class: "btn small", onclick: () => act({ type: "OPEN_DIALOGUE", dialogueId: d, scope: "explore" }) }, "Talk"),
+      h("button", { class: "btn small ghost", onclick: () => act({ type: "SKIP_DIALOGUE", dialogueId: d, scope: "explore" }) }, "Gist")));
+  } else if (ex.cs.pendingPuzzles.length) {
+    sheet.push(puzzlesView());
+  } else if (ex.pending) {
+    const id = ex.pending.encounterId;
+    sheet.push(h("div", { class: "field-anomaly" },
+      h("div", {}, h("span", { class: "spark", "aria-hidden": "true" }, "✶"), " ", h("strong", {}, encTitle(id))),
+      h("div", { class: "muted small" }, "It will wait until you've stopped somewhere safe."),
+      h("div", { class: "field-row" },
+        h("button", { class: "btn", onclick: () => needSafeStop(() => openEncounter(id, "live")) }, "Investigate"),
+        h("button", { class: "btn ghost", onclick: () => act({ type: "DISMISS_ANOMALY" }) }, "Not now"))));
+  }
+
+  if (fieldSheet === "safety") {
+    sheet.length = 0;
+    sheet.push(h("div", { class: "field-safety", role: "dialog", "aria-label": "Safety check" },
+      h("strong", {}, "Stop first"),
+      h("p", {}, "Are you stopped, off the road and somewhere safe to look at your screen?"),
+      h("div", { class: "field-row" },
+        h("button", { class: "btn", onclick: () => { fieldSheet = ""; act({ type: "SAFETY", key: "stationary", value: true }); act({ type: "SAFETY", key: "safe", value: true }); const f = safetyThen; safetyThen = null; f?.(); } }, "I've stopped somewhere safe"),
+        h("button", { class: "btn ghost", onclick: () => { fieldSheet = ""; safetyThen = null; render(); } }, "Not yet"))));
+  } else if (fieldSheet === "walk") {
+    sheet.push(h("div", { class: "field-drawer" },
+      h("div", { class: "muted small" }, "Simulated walking (the phone uses GPS)"),
+      h("div", { class: "field-row" }, [25, 100, 250].map((n) => h("button", { class: "btn small", onclick: () => act({ type: "WALK", meters: n }) }, `+${n} m`)),
+        h("button", { class: "btn small ghost", onclick: () => { fieldSheet = ""; render(); } }, "Close"))));
+  } else if (fieldSheet === "lens") {
+    sheet.push(h("div", { class: "field-drawer" },
+      h("div", { class: "field-row wrap" }, (Object.keys(LENS_INFO) as LensId[]).map((l) =>
+        h("button", { class: `seg ${l === lens ? "on" : ""}`, onclick: () => { fieldSheet = ""; act({ type: "LENS", lensId: l }); } }, LENS_INFO[l].name)))));
+  }
+
+  const last = log[0];
+  const toNext = bundle.sandbox!.bucketMm - ex.bucketMm;
+  const gauge = Math.max(0, Math.min(1, ex.bucketMm / bundle.sandbox!.bucketMm));
+  const top = h("div", { class: "field-top" },
+    h("a", { class: "field-btn", href: "#lab", "aria-label": "Leave the field view" }, "✕"),
+    h("div", { class: "field-stats" },
+      h("span", {}, m(s.expedition.creditedLifetimeMm)), h("span", {}, `${s.ledger.sovereigns} sov`),
+      h("span", { class: "field-gauge", title: `Next anomaly check in ${m(toNext)}` }, h("i", { style: `width:${Math.round(gauge * 100)}%` }))),
+    h("button", { class: `field-btn ${camStream ? "on" : ""}`, "aria-label": camStream ? "Use the place photo" : "Use the camera", "aria-pressed": !!camStream, onclick: () => void toggleCamera() }, "◉"));
+  const bottom = h("div", { class: "field-bottom" },
+    h("a", { class: "field-btn", href: "#journal", "aria-label": "Journal" }, "✎"),
+    h("a", { class: "field-btn", href: "#kit", "aria-label": "Field kit" }, "⚒"),
+    h("button", { class: `spectacles-btn ${veil ? "lowered" : ""}`, "aria-pressed": veil, "aria-label": veil ? "Lift the Spectacles" : "Lower the Spectacles", onclick: () => act({ type: "VEIL", on: !veil }) },
+      h("span", { class: "lens l" }), h("span", { class: "lens r" }), h("span", { class: "cap" }, veil ? "Lift" : "Lower")),
+    h("button", { class: "field-btn", "aria-label": `Lens: ${LENS_INFO[lens].name}`, onclick: () => { fieldSheet = fieldSheet === "lens" ? "" : "lens"; render(); } }, "◐"),
+    h("button", { class: "field-btn", "aria-label": "Simulated walking", onclick: () => { fieldSheet = fieldSheet === "walk" ? "" : "walk"; render(); } }, "⇡"));
+  const src = (stage.querySelector("img.layer") as HTMLImageElement | null)?.getAttribute("src");
+  return h("section", { class: `field ${veil ? "veil" : ""}` },
+    src && !stage.classList.contains("cover") ? h("div", { class: "field-blur", style: `background-image:url("${src}")`, "aria-hidden": "true" }) : null,
+    stage, top,
+    camError ? h("div", { class: "field-toast" }, camError) : last && !sheet.length ? h("div", { class: `field-toast ${last.kind === "error" ? "err" : ""}`, "aria-live": "polite" }, last.text) : null,
+    notice ? h("div", { class: "field-toast" }, notice) : null,
+    sheet.length ? h("div", { class: "field-sheet" }, sheet) : null,
+    bottom,
+    h("div", { class: "field-sim" }, "SIMULATION · test content only"));
 }
 
 render();

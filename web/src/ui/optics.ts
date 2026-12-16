@@ -98,9 +98,9 @@ function gogglesFrame(): Element {
   }
   return svg("svg", { class: "goggles-frame", viewBox: "0 0 400 300", preserveAspectRatio: "xMidYMid slice", "aria-hidden": "true" },
     svg("defs", {}, svg("mask", { id: "eyes" },
-      svg("rect", { x: -200, y: -200, width: 800, height: 700, fill: "white" }),
+      svg("rect", { x: -2000, y: -2000, width: 4400, height: 4300, fill: "white" }),
       svg("circle", { cx: 118, cy: 150, r: 74, fill: "black" }), svg("circle", { cx: 282, cy: 150, r: 74, fill: "black" }))),
-    svg("rect", { x: -200, y: -200, width: 800, height: 700, class: "mask-fill", mask: "url(#eyes)" }),
+    svg("rect", { x: -2000, y: -2000, width: 4400, height: 4300, class: "mask-fill", mask: "url(#eyes)" }),
     svg("circle", { cx: 118, cy: 150, r: 77, class: "rim" }), svg("circle", { cx: 282, cy: 150, r: 77, class: "rim" }),
     svg("path", { d: "M 196 142 Q 200 134 204 142", class: "bridge" }),
     ...rivets);

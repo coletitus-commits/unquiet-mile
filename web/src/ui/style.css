@@ -284,3 +284,52 @@ input[type=range] { min-height: 44px; flex: 1; min-width: 0; accent-color: var(-
 .lc-item { border-top: 1px dashed var(--line); margin-top: .5rem; padding-top: .4rem; }
 .lc-bubble { max-width: 80%; }
 textarea { font: inherit; width: 100%; min-height: 44px; padding: .4rem; border: 1px solid var(--brass-dk); border-radius: 4px; background: #fffdf7; flex: 1; }
+
+/* ---------------------------------------------------------------- phase 2: camera-first field view */
+body.field-mode { background: #050606; overflow: hidden; }
+body.field-mode main, body.field-mode footer, body.field-mode header { display: none; }
+.field { position: fixed; inset: 0; color: #f3ead6; overflow: hidden; background: #050606; }
+.field .field-stage { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; aspect-ratio: auto; border: 0; border-radius: 0; }
+.field .field-stage.cover .layer, .field .cam-stage video { object-fit: cover; }
+.field .cam-stage video { position: absolute; inset: 0; width: 100%; height: 100%; }
+.field .cam-stage.veil-on video { filter: grayscale(.6) sepia(.35) hue-rotate(calc(130deg + var(--hue, 0deg))) brightness(.55) contrast(1.15); transition: filter .9s ease; }
+.field .stage-tag { top: auto; bottom: 7.6rem; left: .6rem; }
+.field-top { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: .6rem; padding: max(.5rem, env(safe-area-inset-top)) .6rem .5rem; background: linear-gradient(rgba(10, 8, 6, .75), transparent); z-index: 6; }
+.field-stats { flex: 1; display: flex; gap: .8rem; align-items: center; justify-content: center; font-size: .85rem; letter-spacing: .04em; text-shadow: 0 1px 2px #000; }
+.field-gauge { width: 70px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .2); border: 1px solid var(--brass); overflow: hidden; }
+.field-gauge i { display: block; height: 100%; background: linear-gradient(90deg, var(--brass-dk), #e6c27a); }
+.field-btn { width: 48px; height: 48px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 1.25rem; color: #f3ead6; text-decoration: none; background: radial-gradient(circle at 35% 30%, #4a3d2c, #1c1610); border: 2px solid var(--brass); box-shadow: 0 2px 6px rgba(0, 0, 0, .6), inset 0 0 0 2px rgba(0, 0, 0, .4); cursor: pointer; }
+.field-btn.on { border-color: #e6c27a; box-shadow: 0 0 12px rgba(230, 194, 122, .6); }
+.field-bottom { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; gap: .7rem; padding: .8rem .6rem max(1.1rem, env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(10, 8, 6, .85)); z-index: 6; }
+.spectacles-btn { position: relative; width: 96px; height: 96px; border-radius: 50%; border: 3px solid #d8b16a; cursor: pointer; background: radial-gradient(circle at 40% 30%, #6b5636, #241b11 70%); box-shadow: 0 0 0 5px rgba(0, 0, 0, .55), 0 0 0 7px var(--brass-dk), 0 6px 18px rgba(0, 0, 0, .7); display: grid; place-items: center; }
+.spectacles-btn .lens { position: absolute; top: 30px; width: 30px; height: 30px; border-radius: 50%; border: 3px solid #d8b16a; background: radial-gradient(circle at 40% 35%, rgba(220, 240, 230, .55), rgba(40, 60, 55, .8)); transition: background .6s ease, box-shadow .6s ease; }
+.spectacles-btn .lens.l { left: 14px; } .spectacles-btn .lens.r { right: 14px; }
+.spectacles-btn .cap { position: absolute; bottom: 10px; font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: #f0dcae; }
+.spectacles-btn.lowered .lens { background: radial-gradient(circle at 40% 35%, rgba(150, 255, 220, .9), rgba(20, 60, 60, .95)); box-shadow: 0 0 14px rgba(120, 255, 210, .7); }
+.spectacles-btn:active { transform: scale(.96); }
+.spectacles-btn:focus-visible, .field-btn:focus-visible { outline: 3px solid #8fd3ff; outline-offset: 3px; }
+.field-sheet { position: absolute; left: .6rem; right: .6rem; bottom: 8.4rem; max-height: 52vh; overflow: auto; z-index: 7; background: rgba(28, 22, 16, .9); border: 1px solid var(--brass); border-radius: 10px; padding: .7rem .8rem; box-shadow: 0 8px 24px rgba(0, 0, 0, .6); backdrop-filter: blur(4px); }
+.field-sheet .panel { background: transparent; border: 0; padding: 0; color: inherit; box-shadow: none; }
+.field-sheet .muted, .field-sheet h3 { color: #cdbf9f; }
+.field-sheet .dlg-head, .field-sheet .transcript { display: none; }
+.field-sheet .choice { width: 100%; text-align: left; }
+.field-row { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin-top: .4rem; }
+.field-row strong { flex: 1 1 100%; }
+.field-anomaly .spark { color: #e6c27a; font-size: 1.2rem; }
+@media (prefers-reduced-motion: no-preference) { .field-anomaly .spark { display: inline-block; animation: sparkle 1.6s ease-in-out infinite; } }
+@keyframes sparkle { 50% { transform: scale(1.35) rotate(20deg); opacity: .7; } }
+.field-safety { border-left: 4px solid #e6c27a; padding-left: .6rem; }
+.field-toast { position: absolute; left: 50%; top: 4.2rem; translate: -50% 0; max-width: 92vw; z-index: 6; background: rgba(28, 22, 16, .85); border: 1px solid var(--brass-dk); border-radius: 999px; padding: .35rem .9rem; font-size: .85rem; }
+.field-toast.err { border-color: #c0574f; }
+.field-hint { position: absolute; right: .6rem; top: 4.2rem; z-index: 4; font-size: .75rem; background: rgba(20, 16, 12, .7); padding: .2rem .5rem; border-radius: 999px; }
+.field-sim { position: absolute; right: .6rem; bottom: .2rem; z-index: 7; font-size: .65rem; letter-spacing: .08em; color: #b9aed0; opacity: .8; }
+.field .bubble { z-index: 5; }
+.field-sheet .btn.ghost, .field-drawer .btn.ghost { color: #f3ead6; border-color: var(--brass); background: transparent; }
+.field-sheet .seg { color: #f3ead6; }
+.field-sheet .seg.on { color: #1c1610; }
+.field-blur { position: absolute; inset: -40px; background-size: cover; background-position: center; filter: blur(22px) brightness(.55) saturate(.8); }
+.field.veil .field-blur { filter: blur(22px) brightness(.25) grayscale(.6) hue-rotate(140deg); transition: filter 1.2s ease; }
+.field .field-stage:not(.cover) { background: transparent; }
+.field .bubble { top: max(4.6rem, calc(var(--by) - 4.5rem)); }
+@media (max-width: 700px) { .field .bubble { max-width: 70%; } .field .bubble.left { right: auto; left: 4%; } .field .bubble.right { left: auto; right: 4%; } }
+.field-sheet { margin: 0 auto; max-width: 560px; }
