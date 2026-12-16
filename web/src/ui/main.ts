@@ -416,8 +416,24 @@ let opticsPick = "en.001";
 let compareMethod: CompareMethod = "wipe";
 let comparePick = "en.003";
 
+// Photos the player loads to try the Veil on. They stay in this tab only; nothing is uploaded anywhere.
+const ownPhotos: { image: string | null; veilImage: string | null } = { image: null, veilImage: null };
+function photoInput(label: string, key: "image" | "veilImage") {
+  const inp = h("input", { type: "file", accept: "image/*", "aria-label": label }) as HTMLInputElement;
+  inp.addEventListener("change", () => {
+    const f = inp.files?.[0];
+    if (!f) return;
+    if (ownPhotos[key]) URL.revokeObjectURL(ownPhotos[key]!);
+    ownPhotos[key] = URL.createObjectURL(f);
+    opticsPick = "own"; comparePick = "own";
+    render();
+  });
+  return h("label", { class: "row wrap" }, h("span", { class: "lbl" }, label), inp);
+}
+
 function pictures(): { id: string; image: string | null; veilImage: string | null; after: string | null }[] {
-  const out = [];
+  const out: { id: string; image: string | null; veilImage: string | null; after: string | null }[] = [];
+  if (ownPhotos.image) out.push({ id: "own", image: ownPhotos.image, veilImage: ownPhotos.veilImage, after: null });
   for (const en of pack().encounters.values()) {
     const pr = en.presentation;
     if (!pr?.image) continue;
@@ -437,13 +453,13 @@ function viewOptics() {
     if (!veil) { notice = "Lower the Spectacles first, then replay."; render(); return; }
     playTransition(document.querySelector(".stage"), "in");
   };
-  const picSel = h("select", { "aria-label": "Test picture" }, pics.map((p) => h("option", { value: p.id, selected: p.id === pic?.id }, `${encTitle(p.id)}${p.veilImage ? "" : " (no painted dark version)"}`))) as HTMLSelectElement;
+  const picSel = h("select", { "aria-label": "Test picture" }, pics.map((p) => h("option", { value: p.id, selected: p.id === pic?.id }, `${p.id === "own" ? "Your photo" : encTitle(p.id)}${p.veilImage ? "" : " (no painted dark version)"}`))) as HTMLSelectElement;
   picSel.addEventListener("change", () => { opticsPick = picSel.value; render(); });
   const safe = s.location.stationary === true && s.location.safe === true;
 
   const cpics = pics.filter((p) => p.veilImage || p.after);
   const cp = cpics.find((p) => p.id === comparePick) ?? cpics[0];
-  const cSel = h("select", { "aria-label": "Comparison picture" }, cpics.map((p) => h("option", { value: p.id, selected: p.id === cp?.id }, encTitle(p.id)))) as HTMLSelectElement;
+  const cSel = h("select", { "aria-label": "Comparison picture" }, cpics.map((p) => h("option", { value: p.id, selected: p.id === cp?.id }, p.id === "own" ? "Your photo" : encTitle(p.id)))) as HTMLSelectElement;
   cSel.addEventListener("change", () => { comparePick = cSel.value; render(); });
   const filterOnly = optics.dark === "filter" || !(cp?.after ?? cp?.veilImage);
   const darkUrl = filterOnly ? cp?.image ?? null : cp?.after ?? cp?.veilImage ?? null;
@@ -459,6 +475,9 @@ function viewOptics() {
           safe ? null : h("button", { class: "btn small ghost", onclick: () => { act({ type: "SAFETY", key: "stationary", value: true }); act({ type: "SAFETY", key: "safe", value: true }); } }, "I've stopped somewhere safe"),
           h("label", { class: "row" }, "Picture ", picSel)),
         safe ? null : h("p", { class: "muted small" }, "Lowering the Spectacles needs a safe stop, the same as in a walk. Walking or moving lifts them automatically."),
+        h("details", { class: "tool", open: ownPhotos.image ? true : undefined }, h("summary", {}, "Try your own photos"),
+          h("p", { class: "muted small" }, "Load an ordinary photo and, if you have one, its Veil version taken from the same spot. They stay in this browser tab and are never uploaded."),
+          photoInput("Ordinary photo", "image"), photoInput("Veil version", "veilImage")),
         h("h3", {}, "Lenses"),
         lensPicker(lens, (l) => { if (l !== lens) act({ type: "LENS", lensId: l }); }),
         h("p", { class: "muted small" }, LENS_INFO[lens].look),

@@ -4,8 +4,9 @@
 
 import { FUNCTIONAL_LENSES, LENSES, type LensId } from "../engine";
 import { h, svg, store, type Child } from "./dom";
+import { animateFx, fxActive, mountFx } from "./veilfx";
 
-export type TransitionStyle = "iris" | "crossfade" | "inkbleed" | "flicker" | "instant";
+export type TransitionStyle = "creep" | "ripple" | "fogwipe" | "iris" | "crossfade" | "inkbleed" | "flicker" | "instant";
 export type DarkSource = "painted" | "filter";
 
 export interface Optics {
@@ -16,11 +17,16 @@ export interface Optics {
   lensStrength: number; // 0..100
   frame: boolean;
   dark: DarkSource;
+  renderer: "webgl" | "css";
+  distort: number; shadow: number; fogSpeed: number; motes: number; breath: number; glow: number; // 0..100
+  instrument: boolean; sound: boolean;
 }
 
 export const DEFAULT_OPTICS: Optics = {
-  transition: "iris", durationMs: 1200, fog: 35, vignette: 55, grain: 20,
+  transition: "creep", durationMs: 1800, fog: 45, vignette: 55, grain: 20,
   hue: 0, saturation: 100, contrast: 105, lensStrength: 70, frame: true, dark: "painted",
+  renderer: "webgl", distort: 60, shadow: 55, fogSpeed: 25, motes: 60, breath: 40, glow: 50,
+  instrument: true, sound: false,
 };
 
 const KEY = "um-sandbox-optics";
@@ -31,7 +37,7 @@ function safeParse(raw: string | null): Partial<Optics> {
 export function saveOptics() { store.set(KEY, JSON.stringify(optics)); }
 
 export const TRANSITIONS: [TransitionStyle, string][] = [
-  ["iris", "Iris"], ["crossfade", "Crossfade"], ["inkbleed", "Ink bleed"], ["flicker", "Gaslight flicker"], ["instant", "Instant"],
+  ["creep", "Creeping shadow"], ["ripple", "Ripple"], ["fogwipe", "Rising fog"], ["iris", "Iris"], ["crossfade", "Crossfade"], ["flicker", "Gaslight flicker"], ["inkbleed", "Ink bleed (CSS)"], ["instant", "Instant"],
 ];
 
 export const LENS_INFO: Record<LensId, { name: string; look: string }> = {
@@ -76,6 +82,10 @@ export function opticsStage(p: { image: string | null; veilImage: string | null;
     img ?? h("div", { class: "noimg layer" }, "No picture for this place (placeholder)."),
     veilLayer,
     h("span", { class: "stage-tag" }, p.veil ? `Veil · ${LENS_INFO[p.lens].name}${isFunctional(p.lens) ? "" : " (look only)"}` : "Waking", " · ", p.label));
+  if (optics.renderer === "webgl" && p.image) {
+    const gl = mountFx(el, p.image, optics.dark === "painted" ? p.veilImage : null, p.veil, (prog) => el.style.setProperty("--p", prog.toFixed(3)));
+    if (gl) { el.classList.add("gl"); el.insertBefore(el.querySelector(".veil-canvas")!, veilLayer); el.style.setProperty("--p", p.veil ? "1" : "0"); }
+  }
   return { el, img };
 }
 
@@ -98,6 +108,13 @@ function gogglesFrame(): Element {
 
 /** Plays the chosen transition on a freshly rendered stage. dir "in" = lowering the Spectacles. */
 export function playTransition(stage: Element | null, dir: "in" | "out") {
+  if (stage?.classList.contains("gl") && fxActive()) {
+    const dur = reducedMotion() || optics.transition === "instant" ? 0 : optics.durationMs;
+    const lead = dir === "in" && optics.instrument && dur > 0 ? instrumentSequence(stage as HTMLElement, dur) : 0;
+    animateFx(dir, dur, lead);
+    if (optics.sound && dur > 0) playSound(dir, lead, dur);
+    return;
+  }
   const layer = stage?.querySelector(".veil-layer") as HTMLElement | null;
   if (!layer) return;
   const dur = reducedMotion() || optics.transition === "instant" ? 0 : optics.durationMs;
@@ -149,11 +166,21 @@ export function opticsControls(live: () => void, rerender: () => void, replay: (
     slider("Duration", "durationMs", 0, 3000, 100, " ms", live),
     h("div", { class: "row" }, h("button", { class: "btn small", onclick: replay }, "Replay transition"),
       reducedMotion() ? h("span", { class: "muted small" }, "Your device asks for reduced motion, so transitions are instant.") : null),
+    h("h3", {}, "Renderer"),
+    seg(optics.renderer, [["webgl", "Shader (WebGL)"], ["css", "Simple (CSS)"]], (v) => { optics.renderer = v; }),
+    h("div", { class: "row wrap" },
+      check("Instrument sequence (shutters and dial)", "instrument", rerender), check("Sound", "sound", rerender)),
     h("h3", {}, "Dark version"),
     seg(optics.dark, [["painted", "Painted image"], ["filter", "Filters only"]], (v) => { optics.dark = v; }),
     h("p", { class: "muted small" }, "Painted uses a separate dark picture. Filters only darkens the ordinary photo, which needs no extra art."),
     h("h3", {}, "Atmosphere"),
+    slider("Distortion", "distort", 0, 100, 1, "", live),
+    slider("Creeping shadow", "shadow", 0, 100, 1, "", live),
+    slider("Edge glow", "glow", 0, 100, 1, "", live),
     slider("Fog", "fog", 0, 100, 1, "", live),
+    slider("Fog drift", "fogSpeed", 0, 100, 1, "", live),
+    slider("Motes", "motes", 0, 100, 1, "", live),
+    slider("Breathing", "breath", 0, 100, 1, "", live),
     slider("Vignette", "vignette", 0, 100, 1, "", live),
     slider("Grain", "grain", 0, 100, 1, "", live),
     slider("Tint", "hue", -180, 180, 5, "°", live),
@@ -169,6 +196,13 @@ export function opticsControls(live: () => void, rerender: () => void, replay: (
       })(), " Goggles frame"),
       h("button", { class: "btn small ghost", onclick: () => { Object.assign(optics, DEFAULT_OPTICS); saveOptics(); rerender(); } }, "Reset sliders")),
   );
+}
+
+function check(label: string, key: "instrument" | "sound" | "frame", after: () => void) {
+  const c = h("input", { type: "checkbox", "aria-label": label }) as HTMLInputElement;
+  c.checked = optics[key];
+  c.addEventListener("change", () => { optics[key] = c.checked; saveOptics(); after(); });
+  return h("label", { class: "row" }, c, ` ${label}`);
 }
 
 export function lensPicker(current: LensId, pick: (l: LensId) => void): HTMLElement {
@@ -240,4 +274,46 @@ export function compareWidget(before: string | null, after: string | null, metho
     }
   }
   return [wrap, ...ctl];
+}
+
+// ------------------------------------------------------------------ the instrument
+
+/** Brass shutters close, the dial turns, the shutters open on the Veil. Returns how long before the reveal starts. */
+function instrumentSequence(stage: HTMLElement, dur: number): number {
+  const lead = Math.min(1400, Math.max(500, dur * 0.6));
+  const dial = h("div", { class: "inst-dial" }, h("div", { class: "inst-needle" }), h("span", {}, "PENUMBRAL"));
+  const ov = h("div", { class: "instrument", "aria-hidden": "true" }, h("div", { class: "shutter top" }), h("div", { class: "shutter bottom" }), dial);
+  stage.append(ov);
+  const close = lead * 0.45, hold = lead * 0.55;
+  const ease = "cubic-bezier(.6,0,.4,1)";
+  for (const [sel, y] of [[".shutter.top", "-100%"], [".shutter.bottom", "100%"]] as const) {
+    ov.querySelector(sel)!.animate([{ transform: `translateY(${y})` }, { transform: "translateY(0)", offset: close / (lead + dur * 0.5) }, { transform: "translateY(0)", offset: lead / (lead + dur * 0.5) }, { transform: `translateY(${y})` }], { duration: lead + dur * 0.5, easing: ease, fill: "forwards" });
+  }
+  dial.animate([{ opacity: 0, transform: "translate(-50%,-50%) scale(.8)" }, { opacity: 1, transform: "translate(-50%,-50%) scale(1)", offset: 0.3 }, { opacity: 1, offset: 0.8 }, { opacity: 0, transform: "translate(-50%,-50%) scale(1.1)" }], { duration: lead + dur * 0.3, fill: "forwards" });
+  dial.querySelector(".inst-needle")!.animate([{ transform: "rotate(-120deg)" }, { transform: "rotate(-60deg)", offset: 0.3 }, { transform: "rotate(-75deg)", offset: 0.4 }, { transform: "rotate(95deg)" }], { duration: close + hold, easing: "ease-in-out", fill: "forwards" });
+  setTimeout(() => ov.remove(), lead + dur * 0.6);
+  return lead;
+}
+
+let audio: AudioContext | null = null;
+function playSound(dir: "in" | "out", lead: number, dur: number) {
+  try {
+    audio ??= new AudioContext();
+    const a = audio, now = a.currentTime;
+    // Clockwork ticks while the dial turns.
+    for (let i = 0; i < Math.round(lead / 120); i++) {
+      const at = now + i * 0.12, o = a.createOscillator(), g = a.createGain();
+      o.type = "square"; o.frequency.value = i % 2 ? 1800 : 2400;
+      g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.08, at + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.03);
+      o.connect(g).connect(a.destination); o.start(at); o.stop(at + 0.04);
+    }
+    // A low swell as the Veil arrives (or a falling one as it leaves).
+    const at = now + lead / 1000, o = a.createOscillator(), o2 = a.createOscillator(), g = a.createGain();
+    o.type = "sine"; o2.type = "triangle";
+    o.frequency.setValueAtTime(dir === "in" ? 55 : 90, at); o.frequency.linearRampToValueAtTime(dir === "in" ? 82 : 45, at + dur / 1000);
+    o2.frequency.setValueAtTime(dir === "in" ? 110.7 : 181, at); o2.frequency.linearRampToValueAtTime(dir === "in" ? 164 : 90.5, at + dur / 1000);
+    g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.12, at + dur / 2000); g.gain.exponentialRampToValueAtTime(0.0001, at + dur / 1000 + 0.6);
+    o.connect(g); o2.connect(g); g.connect(a.destination);
+    o.start(at); o2.start(at); o.stop(at + dur / 1000 + 0.7); o2.stop(at + dur / 1000 + 0.7);
+  } catch { /* sound is optional */ }
 }
