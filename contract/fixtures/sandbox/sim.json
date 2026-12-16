@@ -1,0 +1,30 @@
+{
+  "format": "unquiet-mile-sim",
+  "formatVersion": 1,
+  "id": "sim.sandbox",
+  "world": "world.sandbox",
+  "note": "Fictional laboratory chart in local metres. Not a real route and not for navigation.",
+  "frame": "fixture_m",
+  "bindings": {
+    "pl.sb-rooms": { "x": 0, "y": 0, "allowedAccess": false, "reviewed": true },
+    "pl.sb-plaza": { "x": 400, "y": 0, "allowedAccess": true, "reviewed": true },
+    "pl.sb-footpath": { "x": 400, "y": 300, "allowedAccess": true, "reviewed": true },
+    "pl.sb-overlook": { "x": 0, "y": 300, "allowedAccess": true, "reviewed": true },
+    "pl.sb-archive": { "x": 200, "y": 450, "allowedAccess": true, "reviewed": true },
+    "pl.sb-yard": { "x": 650, "y": 150, "allowedAccess": false, "reviewed": true }
+  },
+  "waypoints": {
+    "wp.rooms": { "x": 0, "y": 0 },
+    "wp.plaza": { "x": 400, "y": 0 },
+    "wp.footpath": { "x": 400, "y": 300 },
+    "wp.archive": { "x": 200, "y": 450 },
+    "wp.overlook": { "x": 0, "y": 300 },
+    "wp.mile-a": { "x": -200, "y": -300 },
+    "wp.mile-b": { "x": 1409.344, "y": -300 }
+  },
+  "routes": [
+    { "id": "rt.loop", "name": "Commons loop (1,500 m)", "points": [ "wp.rooms", "wp.plaza", "wp.footpath", "wp.archive", "wp.overlook", "wp.rooms" ] },
+    { "id": "rt.mile", "name": "Measured mile (exactly 1,609.344 m)", "points": [ "wp.mile-a", "wp.mile-b" ] }
+  ],
+  "defaults": { "route": "rt.loop", "waypoint": "wp.rooms", "zone": "America/Los_Angeles", "clock": "2026-12-14T18:00:00Z", "seed": 1897 }
+}

@@ -1,0 +1,32 @@
+{
+  "format": "unquiet-mile-world",
+  "formatVersion": 1,
+  "id": "world.qa-chart",
+  "version": "1.0.0",
+  "title": "QA Chart (test-only world, not canon)",
+  "town": {
+    "name": "QA Chart",
+    "year": 1852,
+    "summary": "A fictional tester's chart used only by automated and manual QA. It has no connection to any real place or real case.",
+    "mapStyle": "antique-survey"
+  },
+  "districts": [
+    { "id": "d.qa-east", "name": "East Margin", "mood": "neutral", "description": "Test district along the fixture route." },
+    { "id": "d.qa-west", "name": "West Margin", "mood": "uneasy", "description": "Test district off the fixture route." }
+  ],
+  "places": [
+    { "id": "pl.qa-p0", "name": "QA Rooms", "district": "d.qa-east", "locationId": null, "private": true, "description": "Fixture home. Must never appear in exports." },
+    { "id": "pl.qa-p1", "name": "QA Depot", "district": "d.qa-east", "locationId": null, "arrivalRadiusM": 40, "daylightOnly": true, "viewingNote": "Stand on the fixture pavement opposite the depot door." },
+    { "id": "pl.qa-p2", "name": "QA Weighhouse", "district": "d.qa-east", "locationId": null, "arrivalRadiusM": 40, "daylightOnly": true, "viewingNote": "Stand on the fixture footpath." },
+    { "id": "pl.qa-p3", "name": "QA Archive Steps", "district": "d.qa-east", "locationId": null, "arrivalRadiusM": 40, "viewingNote": "Stand at the foot of the fixture steps." },
+    { "id": "pl.qa-p4", "name": "QA Closed Yard", "district": "d.qa-west", "locationId": null, "arrivalRadiusM": 40, "daylightOnly": true, "viewingNote": "Not publicly accessible. Use the remote option." }
+  ],
+  "characters": [
+    { "id": "c.narrator", "name": "QA Narrator", "role": "narrator", "register": "literary", "publicDescription": "Test narrator voice." },
+    { "id": "c.commander", "name": "QA Commander", "role": "commander", "register": "military", "publicDescription": "Test superior who issues test assignments." },
+    { "id": "c.rival", "name": "QA Rival", "role": "rival", "register": "aristocratic", "publicDescription": "Test rival. All rival activity is simulated fiction.", "simulatedWalking": { "mirrorPlayer": true, "spreadPercent": 10 } }
+  ],
+  "commendations": [
+    { "id": "cm.001", "name": "QA Commendation", "description": "Awarded by the fixture for a correct fixture theory." }
+  ]
+}

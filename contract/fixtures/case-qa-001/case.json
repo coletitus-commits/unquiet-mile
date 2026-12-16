@@ -1,0 +1,973 @@
+{
+  "id": "case.qa-001",
+  "authorNotes": "Disposable QA fixture, not canon. Exercises: two distance gates (300 m, 700 m), location/fallback/remote alternatives, a witness claim vs a proven fact, a conditional dialogue follow-up, a number puzzle, two theory outcomes, a lingering anomaly, staged world effects committed on close.",
+  "statements": [
+    {
+      "id": "st.001",
+      "text": "The test crate left the depot with a red tag.",
+      "truth": "false"
+    },
+    {
+      "id": "st.002",
+      "text": "The test crate left the depot with a blue tag.",
+      "truth": "true"
+    },
+    {
+      "id": "st.003",
+      "text": "A receipt was issued for the test crate.",
+      "truth": "true"
+    },
+    {
+      "id": "st.004",
+      "text": "The receipt is stamped with tomorrow's date.",
+      "truth": "undetermined",
+      "anomaly": true
+    },
+    {
+      "id": "st.005",
+      "text": "The clerk read the tag under a red lamp.",
+      "truth": "true"
+    }
+  ],
+  "proofs": [
+    {
+      "statement": "st.003",
+      "when": {
+        "evidence": "ev.001"
+      }
+    },
+    {
+      "statement": "st.002",
+      "when": {
+        "all": [
+          {
+            "claimed": "st.002"
+          },
+          {
+            "evidence": "ev.002"
+          }
+        ]
+      }
+    },
+    {
+      "statement": "st.005",
+      "when": {
+        "all": [
+          {
+            "proven": "st.002"
+          },
+          {
+            "claimed": "st.001"
+          },
+          {
+            "flag": "f.002"
+          }
+        ]
+      }
+    }
+  ],
+  "characters": [
+    {
+      "id": "c.commander"
+    },
+    {
+      "id": "c.rival"
+    },
+    {
+      "id": "cc.001",
+      "name": "Clerk Testworth",
+      "register": "mercantile",
+      "description": "Fixture clerk. Certain of everything, especially colours.",
+      "knowledge": [
+        {
+          "statement": "st.001",
+          "stance": "believes"
+        }
+      ]
+    },
+    {
+      "id": "cc.002",
+      "name": "Porter Mock",
+      "register": "working",
+      "description": "Fixture porter. Carried the crate and remembers it.",
+      "knowledge": [
+        {
+          "statement": "st.002",
+          "stance": "believes"
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev.001",
+      "name": "Torn receipt stub",
+      "description": "Half a depot receipt. The number is smudged.",
+      "examine": "The stamp is crisp. The date on it is not today's.",
+      "archival": true
+    },
+    {
+      "id": "ev.002",
+      "name": "Blue test tag",
+      "description": "A crate tag, unmistakably blue in daylight.",
+      "archival": true
+    },
+    {
+      "id": "ev.003",
+      "name": "Spare test tag",
+      "description": "An optional curio. Also blue. Proves nothing."
+    }
+  ],
+  "chapters": [
+    {
+      "id": "ch.01",
+      "title": "The Assignment",
+      "unlock": {
+        "always": true
+      }
+    },
+    {
+      "id": "ch.02",
+      "title": "The Depot",
+      "unlock": {
+        "distance": {
+          "scope": "case",
+          "atLeastM": 300
+        }
+      }
+    },
+    {
+      "id": "ch.03",
+      "title": "The Weighhouse",
+      "unlock": {
+        "all": [
+          {
+            "distance": {
+              "scope": "case",
+              "atLeastM": 700
+            }
+          },
+          {
+            "evidence": "ev.001"
+          }
+        ]
+      }
+    }
+  ],
+  "beats": [
+    {
+      "id": "b.001",
+      "chapter": "ch.01",
+      "essential": true,
+      "unlock": {
+        "always": true
+      },
+      "effects": [
+        {
+          "sendLetter": "lt.001"
+        },
+        {
+          "playLine": "ln.001"
+        },
+        {
+          "revealPlace": {
+            "place": "pl.qa-p1",
+            "method": "marker"
+          }
+        },
+        {
+          "startDialogue": "dl.001"
+        }
+      ]
+    },
+    {
+      "id": "b.006",
+      "chapter": "ch.01",
+      "unlock": {
+        "distance": {
+          "scope": "case",
+          "atLeastM": 400
+        }
+      },
+      "effects": [
+        {
+          "playLine": "ln.003"
+        }
+      ]
+    },
+    {
+      "id": "b.002",
+      "chapter": "ch.02",
+      "essential": true,
+      "unlock": {
+        "chapter": "ch.02"
+      },
+      "effects": [
+        {
+          "playLine": "ln.002"
+        },
+        {
+          "revealPlace": {
+            "place": "pl.qa-p3",
+            "method": "compass"
+          }
+        }
+      ]
+    },
+    {
+      "id": "b.003",
+      "chapter": "ch.02",
+      "essential": true,
+      "unlock": {
+        "encounter": "en.001"
+      },
+      "effects": [
+        {
+          "startDialogue": "dl.002"
+        },
+        {
+          "revealPlace": {
+            "place": "pl.qa-p2",
+            "method": "searchArea",
+            "searchRadiusM": 80,
+            "hint": "Follow the sound of the scales."
+          }
+        }
+      ]
+    },
+    {
+      "id": "b.004",
+      "chapter": "ch.03",
+      "essential": true,
+      "unlock": {
+        "chapter": "ch.03"
+      },
+      "effects": [
+        {
+          "playLine": "ln.006"
+        },
+        {
+          "offerPuzzle": "pz.001"
+        },
+        {
+          "revealPlace": {
+            "place": "pl.qa-p4",
+            "method": "marker"
+          }
+        }
+      ]
+    },
+    {
+      "id": "b.005",
+      "chapter": "ch.03",
+      "essential": true,
+      "unlock": {
+        "all": [
+          {
+            "proven": "st.002"
+          },
+          {
+            "puzzle": "pz.001"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "playLine": "ln.009"
+        }
+      ]
+    },
+    {
+      "id": "b.007",
+      "chapter": "ch.02",
+      "unlock": {
+        "flag": "f.001"
+      },
+      "effects": [
+        {
+          "playLine": "ln.023"
+        }
+      ]
+    }
+  ],
+  "lines": [
+    {
+      "id": "ln.001",
+      "speaker": "c.narrator",
+      "kind": "monologue",
+      "channel": "story",
+      "text": "A crate, a tag, two witnesses and one colour too many. The fixture begins, {investigator.name}."
+    },
+    {
+      "id": "ln.002",
+      "speaker": "c.narrator",
+      "kind": "walking",
+      "channel": "story",
+      "text": "Three hundred fixture metres. The depot is expecting you, in the sense that a test can expect anything."
+    },
+    {
+      "id": "ln.003",
+      "speaker": "c.narrator",
+      "kind": "walking",
+      "channel": "narrator",
+      "text": "Four hundred metres. The chart is flat, and proud of it."
+    },
+    {
+      "id": "ln.004",
+      "speaker": "c.narrator",
+      "kind": "recap",
+      "text": "Under the depot counter: half a receipt, torn in a hurry."
+    },
+    {
+      "id": "ln.005",
+      "speaker": "c.narrator",
+      "kind": "recap",
+      "text": "On the weighhouse hook hangs a tag. In daylight, it is blue."
+    },
+    {
+      "id": "ln.006",
+      "speaker": "c.narrator",
+      "kind": "monologue",
+      "channel": "story",
+      "text": "The receipt number is smudged. Numbers rarely smudge on purpose."
+    },
+    {
+      "id": "ln.007",
+      "speaker": "c.narrator",
+      "kind": "recap",
+      "text": "A spare tag, abandoned on the archive steps. A curio, nothing more."
+    },
+    {
+      "id": "ln.008",
+      "speaker": "c.narrator",
+      "kind": "recap",
+      "text": "A note from the closed yard: the receipt's date is still tomorrow's."
+    },
+    {
+      "id": "ln.009",
+      "speaker": "c.narrator",
+      "kind": "monologue",
+      "channel": "story",
+      "text": "Enough is known. The fixture would like your theory."
+    },
+    {
+      "id": "ln.010",
+      "speaker": "cc.001",
+      "kind": "dialogue",
+      "text": "Red. The tag was red. I have been a clerk for thirty fixture years and I know red."
+    },
+    {
+      "id": "ln.011",
+      "speaker": "cc.001",
+      "kind": "dialogue",
+      "text": "Under the lamp, of course. Where else would one read a tag?"
+    },
+    {
+      "id": "ln.012",
+      "speaker": "c.narrator",
+      "kind": "recap",
+      "text": "The clerk insists the tag was red."
+    },
+    {
+      "id": "ln.013",
+      "speaker": "cc.001",
+      "kind": "dialogue",
+      "text": "A receipt? Torn? Well. Paper is like that."
+    },
+    {
+      "id": "ln.014",
+      "speaker": "cc.001",
+      "kind": "dialogue",
+      "text": "Good day."
+    },
+    {
+      "id": "ln.020",
+      "speaker": "cc.002",
+      "kind": "dialogue",
+      "text": "Blue. I carried it out myself, into the daylight."
+    },
+    {
+      "id": "ln.021",
+      "speaker": "cc.002",
+      "kind": "dialogue",
+      "text": "That's our stub. Funny date on it, mind."
+    },
+    {
+      "id": "ln.022",
+      "speaker": "c.narrator",
+      "kind": "recap",
+      "text": "The porter remembers a blue tag."
+    },
+    {
+      "id": "ln.023",
+      "speaker": "c.narrator",
+      "kind": "walking",
+      "channel": "optional",
+      "text": "The porter will remember that you showed the stub."
+    },
+    {
+      "id": "ln.030",
+      "speaker": "c.narrator",
+      "kind": "recap",
+      "text": "The smudged number is recovered: forty-two."
+    },
+    {
+      "id": "ln.040",
+      "speaker": "c.commander",
+      "kind": "dialogue",
+      "text": "Well? What colour, and why the quarrel?"
+    },
+    {
+      "id": "ln.041",
+      "speaker": "c.narrator",
+      "kind": "monologue",
+      "channel": "story",
+      "text": "The fixture closes. The date on the receipt does not explain itself."
+    }
+  ],
+  "letters": [
+    {
+      "id": "lt.001",
+      "from": "c.commander",
+      "subject": "Test assignment",
+      "channel": "story",
+      "body": "{investigator.address} {investigator.name},\n\nA test crate has left the QA Depot under two colours. Establish which.\n\nQA Commander",
+      "notification": "A letter has arrived"
+    },
+    {
+      "id": "lt.003",
+      "from": "c.commander",
+      "subject": "From the archive",
+      "channel": "story",
+      "body": "The depot clerk has posted us the receipt stub, since you could not attend.",
+      "notification": "A letter has arrived",
+      "effects": [
+        {
+          "playLine": "ln.004"
+        }
+      ]
+    },
+    {
+      "id": "lt.004",
+      "from": "c.commander",
+      "subject": "From the archive",
+      "channel": "story",
+      "body": "The weighhouse sent its tag by return.",
+      "notification": "A letter has arrived",
+      "effects": [
+        {
+          "playLine": "ln.005"
+        }
+      ]
+    },
+    {
+      "id": "lt.005",
+      "from": "c.commander",
+      "subject": "The closed yard",
+      "channel": "optional",
+      "body": "No need to visit the closed yard. Its keeper writes instead.",
+      "notification": "A letter has arrived",
+      "effects": [
+        {
+          "playLine": "ln.008"
+        }
+      ]
+    },
+    {
+      "id": "lt.006",
+      "from": "c.rival",
+      "subject": "A courtesy",
+      "channel": "rival",
+      "body": "Red, obviously. Do keep up.",
+      "notification": "A letter has arrived"
+    }
+  ],
+  "dialogues": [
+    {
+      "id": "dl.001",
+      "with": "cc.001",
+      "start": "n.01",
+      "nodes": [
+        {
+          "id": "n.01",
+          "line": "ln.010",
+          "effects": [
+            {
+              "assert": {
+                "statement": "st.001",
+                "by": "cc.001"
+              }
+            }
+          ],
+          "choices": [
+            {
+              "text": "Where did you read the tag?",
+              "next": "n.02"
+            },
+            {
+              "text": "I found half a receipt under your counter.",
+              "when": {
+                "evidence": "ev.001"
+              },
+              "next": "n.03",
+              "effects": [
+                {
+                  "relationship": {
+                    "character": "cc.001",
+                    "delta": -1
+                  }
+                }
+              ]
+            },
+            {
+              "text": "Thank you, that will do.",
+              "next": "n.04"
+            }
+          ]
+        },
+        {
+          "id": "n.02",
+          "line": "ln.011",
+          "effects": [
+            {
+              "assert": {
+                "statement": "st.005",
+                "by": "cc.001"
+              }
+            }
+          ],
+          "next": "n.04"
+        },
+        {
+          "id": "n.03",
+          "line": "ln.013",
+          "next": "n.04"
+        },
+        {
+          "id": "n.04",
+          "line": "ln.014",
+          "end": true
+        }
+      ],
+      "autoResolve": {
+        "recap": "ln.012",
+        "effects": [
+          {
+            "assert": {
+              "statement": "st.001",
+              "by": "cc.001"
+            }
+          },
+          {
+            "assert": {
+              "statement": "st.005",
+              "by": "cc.001"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "dl.002",
+      "with": "cc.002",
+      "start": "n.01",
+      "nodes": [
+        {
+          "id": "n.01",
+          "line": "ln.020",
+          "effects": [
+            {
+              "assert": {
+                "statement": "st.002",
+                "by": "cc.002"
+              }
+            }
+          ],
+          "choices": [
+            {
+              "text": "Show the receipt stub.",
+              "when": {
+                "evidence": "ev.001"
+              },
+              "next": "n.02"
+            },
+            {
+              "text": "Thank you.",
+              "end": true
+            }
+          ]
+        },
+        {
+          "id": "n.02",
+          "line": "ln.021",
+          "effects": [
+            {
+              "relationship": {
+                "character": "cc.002",
+                "delta": 1
+              }
+            },
+            {
+              "setFlag": "f.001"
+            }
+          ],
+          "end": true
+        }
+      ],
+      "autoResolve": {
+        "recap": "ln.022",
+        "effects": [
+          {
+            "assert": {
+              "statement": "st.002",
+              "by": "cc.002"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "puzzles": [
+    {
+      "id": "pz.001",
+      "type": "number",
+      "prompt": "The receipt number is smudged: 4_. The checksum line says its digits add up to six. What is the number?",
+      "answer": 42,
+      "hints": [
+        "It is a two-digit number.",
+        "The first digit is 4.",
+        "4 + 2 = 6."
+      ],
+      "onSolve": [
+        {
+          "setFlag": "f.002"
+        },
+        {
+          "reputation": 1
+        }
+      ],
+      "autoResolve": {
+        "recap": "ln.030",
+        "effects": [
+          {
+            "setFlag": "f.002"
+          }
+        ]
+      }
+    }
+  ],
+  "placeStates": [
+    {
+      "id": "ps.001",
+      "place": "pl.qa-p2",
+      "when": {
+        "flag": "f.003"
+      },
+      "priority": 10,
+      "persist": true
+    }
+  ],
+  "encounters": [
+    {
+      "id": "en.001",
+      "place": "pl.qa-p1",
+      "essential": true,
+      "once": true,
+      "channel": "story",
+      "when": {
+        "beat": "b.002"
+      },
+      "notification": "Something may be nearby",
+      "presentation": {
+        "type": "preparedScene",
+        "line": "ln.004",
+        "hotspots": [
+          {
+            "x": 0.5,
+            "y": 0.62,
+            "w": 0.2,
+            "h": 0.14,
+            "animation": "pulse",
+            "effects": [
+              {
+                "giveEvidence": "ev.001"
+              }
+            ]
+          }
+        ],
+        "image": "assets/img/0001.webp"
+      },
+      "fallback": {
+        "type": "scene",
+        "line": "ln.004",
+        "hotspots": [
+          {
+            "x": 0.5,
+            "y": 0.62,
+            "w": 0.2,
+            "h": 0.14,
+            "effects": [
+              {
+                "giveEvidence": "ev.001"
+              }
+            ]
+          }
+        ],
+        "image": "assets/img/0001.webp"
+      },
+      "remote": {
+        "when": {
+          "distance": {
+            "scope": "case",
+            "atLeastM": 1600
+          }
+        },
+        "letter": "lt.003"
+      },
+      "onComplete": [
+        {
+          "giveEvidence": "ev.001"
+        }
+      ]
+    },
+    {
+      "id": "en.002",
+      "place": "pl.qa-p2",
+      "essential": true,
+      "once": true,
+      "channel": "story",
+      "when": {
+        "beat": "b.004"
+      },
+      "notification": "Something may be nearby",
+      "presentation": {
+        "type": "preparedScene",
+        "line": "ln.005",
+        "hotspots": [
+          {
+            "x": 0.3,
+            "y": 0.4,
+            "w": 0.15,
+            "h": 0.15,
+            "animation": "shimmer",
+            "effects": [
+              {
+                "giveEvidence": "ev.002"
+              }
+            ]
+          }
+        ],
+        "image": "assets/img/0002.webp"
+      },
+      "fallback": {
+        "type": "scene",
+        "line": "ln.005",
+        "hotspots": [
+          {
+            "x": 0.3,
+            "y": 0.4,
+            "w": 0.15,
+            "h": 0.15,
+            "effects": [
+              {
+                "giveEvidence": "ev.002"
+              }
+            ]
+          }
+        ],
+        "image": "assets/img/0002.webp"
+      },
+      "remote": {
+        "when": {
+          "distance": {
+            "scope": "case",
+            "atLeastM": 2400
+          }
+        },
+        "letter": "lt.004"
+      },
+      "onComplete": [
+        {
+          "giveEvidence": "ev.002"
+        }
+      ]
+    },
+    {
+      "id": "en.003",
+      "place": "pl.qa-p3",
+      "once": true,
+      "channel": "optional",
+      "when": {
+        "chapter": "ch.02"
+      },
+      "presentation": {
+        "type": "scene",
+        "line": "ln.007"
+      },
+      "onComplete": [
+        {
+          "giveEvidence": "ev.003"
+        },
+        {
+          "relationship": {
+            "character": "cc.002",
+            "delta": 1
+          }
+        },
+        {
+          "currency": 5
+        }
+      ]
+    },
+    {
+      "id": "en.004",
+      "place": "pl.qa-p4",
+      "once": true,
+      "channel": "optional",
+      "when": {
+        "chapter": "ch.03"
+      },
+      "presentation": {
+        "type": "scene",
+        "line": "ln.008"
+      },
+      "fallback": {
+        "type": "letter",
+        "letter": "lt.005"
+      },
+      "remote": {
+        "when": {
+          "distance": {
+            "scope": "case",
+            "atLeastM": 900
+          }
+        },
+        "letter": "lt.005"
+      },
+      "onComplete": [
+        {
+          "revealAnomaly": "st.004"
+        }
+      ]
+    }
+  ],
+  "rivals": [
+    {
+      "character": "c.rival",
+      "stages": [
+        {
+          "id": "rv.001",
+          "when": {
+            "chapter": "ch.02"
+          },
+          "backs": [
+            "st.001"
+          ],
+          "letter": "lt.006"
+        }
+      ]
+    }
+  ],
+  "conclusion": {
+    "available": {
+      "beat": "b.005"
+    },
+    "intro": "ln.040",
+    "minimumCitations": 1,
+    "questions": [
+      {
+        "id": "q.01",
+        "prompt": "What colour was the tag when the crate left the depot?",
+        "answers": [
+          {
+            "id": "a.001",
+            "text": "Red",
+            "statement": "st.001"
+          },
+          {
+            "id": "a.002",
+            "text": "Blue",
+            "statement": "st.002"
+          },
+          {
+            "id": "a.003",
+            "text": "There was no tag"
+          }
+        ]
+      },
+      {
+        "id": "q.02",
+        "prompt": "Why do the witnesses disagree?",
+        "answers": [
+          {
+            "id": "a.004",
+            "text": "The clerk read it under a red lamp",
+            "statement": "st.005",
+            "visibleWhen": {
+              "claimed": "st.005"
+            }
+          },
+          {
+            "id": "a.005",
+            "text": "Someone swapped the tags"
+          },
+          {
+            "id": "a.006",
+            "text": "One of them is lying"
+          }
+        ]
+      }
+    ],
+    "outcomes": [
+      {
+        "id": "oc.01",
+        "match": {
+          "q.01": [
+            "a.002"
+          ],
+          "q.02": [
+            "a.004"
+          ]
+        },
+        "requireCited": [
+          "ev.002"
+        ],
+        "effects": [
+          {
+            "setFlag": "f.003"
+          },
+          {
+            "commendation": "cm.001"
+          },
+          {
+            "reputation": 3
+          }
+        ]
+      },
+      {
+        "id": "oc.02",
+        "match": {},
+        "effects": [
+          {
+            "reputation": 1
+          }
+        ]
+      }
+    ],
+    "lingering": [
+      "st.004"
+    ],
+    "epilogue": "ln.041"
+  },
+  "exports": {
+    "worldFlags": [
+      {
+        "id": "w.qa-001.001",
+        "when": {
+          "flag": "f.003"
+        }
+      }
+    ],
+    "relationships": true
+  }
+}

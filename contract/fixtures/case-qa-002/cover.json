@@ -1,0 +1,17 @@
+{
+  "format": "unquiet-mile-case",
+  "formatVersion": 1,
+  "id": "case.qa-002",
+  "version": "1.0.0",
+  "world": "world.qa-chart",
+  "title": "QA Fixture 002: The Patient Bell",
+  "blurb": "A tiny standalone test case that proves the engine runs a second package without code changes. Not canon.",
+  "estimatedMiles": 1,
+  "estimatedDays": 1,
+  "chapters": 1,
+  "placesUsed": ["pl.qa-p3"],
+  "requires": [],
+  "enrichedBy": [],
+  "minAppVersion": "0.3.0",
+  "testCase": true
+}
