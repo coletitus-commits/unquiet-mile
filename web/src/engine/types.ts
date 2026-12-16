@@ -203,6 +203,8 @@ export interface GameState {
   /** Increment 4 sandbox mechanics. All absent until used. */
   gear?: { owned: string[] };
   fight?: import("./mechanics").FightState;
+  /** Creatures you calmed instead of banishing. */
+  befriended?: string[];
   tuning?: Partial<import("./mechanics").CombatTuning>;
   bestiary?: string[];
   commitment?: { weeklyM: number; paidWeeks: string[] };

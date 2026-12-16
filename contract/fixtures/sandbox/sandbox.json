@@ -87,7 +87,19 @@
       "attack": 2,
       "weakness": "sp.chime",
       "reward": 10,
-      "description": "A flicker that resents being looked at."
+      "description": "A flicker that resents being looked at.",
+      "tells": [
+        "It flinches every time your light swings toward it.",
+        "It brightens when you look away, like a sulk.",
+        "Under the Veil, faint sigils circle it: an eye, then a bell."
+      ],
+      "rite": {
+        "order": [
+          "sg.eye",
+          "sg.bell"
+        ]
+      },
+      "soothe": "of.dark"
     },
     {
       "id": "cr.002",
@@ -96,7 +108,20 @@
       "attack": 3,
       "weakness": "sp.salt",
       "reward": 20,
-      "description": "Mostly outline. The outline has teeth."
+      "description": "Mostly outline. The outline has teeth.",
+      "tells": [
+        "It sniffs at your coat pocket with tremendous interest.",
+        "Its outline wags. Briefly. Then remembers itself.",
+        "Scratched into the pavement where it paces: moon, key, salt."
+      ],
+      "rite": {
+        "order": [
+          "sg.moon",
+          "sg.key",
+          "sg.salt"
+        ]
+      },
+      "soothe": "of.biscuit"
     },
     {
       "id": "cr.003",
@@ -105,7 +130,21 @@
       "attack": 4,
       "weakness": "sp.sigil",
       "reward": 30,
-      "description": "Smells of wet newspaper and old grudges."
+      "description": "Smells of wet newspaper and old grudges.",
+      "tells": [
+        "It mutters the names of streets that no longer exist.",
+        "It stops to listen whenever someone is addressed politely.",
+        "Its drips fall in a pattern: salt, eye, moon, bell."
+      ],
+      "rite": {
+        "order": [
+          "sg.salt",
+          "sg.eye",
+          "sg.moon",
+          "sg.bell"
+        ]
+      },
+      "soothe": "of.name"
     }
   ],
   "combat": {
@@ -219,5 +258,50 @@
         "rarity": "common"
       }
     }
-  }
+  },
+  "sigils": [
+    {
+      "id": "sg.moon",
+      "name": "Moon",
+      "glyph": "☾"
+    },
+    {
+      "id": "sg.key",
+      "name": "Key",
+      "glyph": "⚷"
+    },
+    {
+      "id": "sg.eye",
+      "name": "Eye",
+      "glyph": "◉"
+    },
+    {
+      "id": "sg.salt",
+      "name": "Salt",
+      "glyph": "✧"
+    },
+    {
+      "id": "sg.bell",
+      "name": "Bell",
+      "glyph": "⍾"
+    }
+  ],
+  "offerings": [
+    {
+      "id": "of.dark",
+      "name": "Shade your light and keep still"
+    },
+    {
+      "id": "of.name",
+      "name": "Call it by a proper name"
+    },
+    {
+      "id": "of.biscuit",
+      "name": "Offer a biscuit"
+    },
+    {
+      "id": "of.question",
+      "name": "Ask it a sincere question"
+    }
+  ]
 }

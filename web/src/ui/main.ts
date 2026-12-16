@@ -15,7 +15,7 @@ import { COMPARE_METHODS, LENS_INFO, compareWidget, lensPicker, optics, opticsCo
 import { cond, weekMm } from "../engine/casework";
 import { viewCreator } from "./creator";
 import { creatureLayer, keyedVideo, murmur, placementsOf, type Mood, type Placement } from "./creatures";
-import { DEFAULT_TUNING, TUNING_LIMITS, creatures, items, owned, rivalWeekMm, rivals, spells, tuning, weekKey, type CombatTuning } from "../engine/mechanics";
+import { DEFAULT_TUNING, TUNING_LIMITS, creatures, items, offerings, owned, sigils, rivalWeekMm, rivals, spells, tuning, weekKey, type CombatTuning } from "../engine/mechanics";
 import type { LensId } from "../engine";
 
 // ------------------------------------------------------------------ state, saves
@@ -33,6 +33,10 @@ let reaction: { character: string; delta: number } | null = null;
 let pendingBurst: number | null = null;
 let pendingBurstShown: number | null = null;
 let pendingConfirm = "";
+// Combat presentation: one-shot animation classes from the last move, and the ending shown after it's over.
+let fightFx: string[] = [];
+let fightAftermath: { creatureId: string; outcome: string; via?: string } | null = null;
+let riteDraft: string[] = [];
 const profile: { name: string; address: string } = JSON.parse(store.get(PROFILE_KEY) ?? '{"name":"Investigator","address":"Detective"}');
 
 function loadSlot(n: number): Game {
@@ -58,6 +62,13 @@ function act(action: Action): ActionResult {
     const rg = r.events.filter((e) => e.type === "REGARD_CHANGED").at(-1);
     reaction = rg ? { character: String(rg.character), delta: Number(rg.delta) } : action.type === "CHOOSE" || action.type === "CONTINUE" ? null : reaction;
     if (action.type === "HOTSPOT") pendingBurst = action.index;
+    fightFx = [];
+    for (const e of r.events) {
+      const fx = ({ CREATURE_HIT: e.by === "spell-weakness" ? "fx-weak" : e.by === "spell" ? "fx-spell" : "fx-hit", CREATURE_STRUCK: "fx-struck", WARD_ABSORBED: "fx-ward", TELL_NOTICED: "fx-tell", RITE_FAILED: "fx-ritefail", SOOTHE_REFUSED: "fx-refused", LANTERN_LIT: "fx-lantern", DEFENDING: "fx-brace" } as Record<string, string>)[e.type];
+      if (fx) fightFx.push(fx);
+      if (e.type === "CONFRONTATION_ENDED" && (e.outcome === "banished" || e.outcome === "pacified")) fightAftermath = { creatureId: String(e.creature), outcome: String(e.outcome), via: e.via ? String(e.via) : undefined };
+      if (e.type === "CONFRONTATION_STARTED") { fightAftermath = null; riteDraft = []; }
+    }
     // Distance awards arrive per 5 m sample; show them as one line per action.
     const dist = r.events.filter((e) => e.type === "SOVEREIGNS_AWARDED" && e.source === "distance").reduce((a, e) => a + Number(e.amount), 0);
     for (const e of r.events) {
@@ -164,7 +175,10 @@ function describe(e: GameEvent): string | null {
     case "DEFENDING": return "You brace yourself.";
     case "WEAKNESS_FOUND": return `It fears the ${spellName(String(e.weakness))}.`;
     case "CREATURE_FALTERS": return "It falters. Now is the moment to banish it.";
-    case "CONFRONTATION_ENDED": return ({ banished: "Banished. It's recorded in your bestiary.", retreated: "You step back. Nothing lost.", withdrew: "You've had enough and withdraw. Nothing lost; try again any time.", interrupted: "You moved on, and so did it. Nothing lost." } as Record<string, string>)[String(e.outcome)] ?? "It's over.";
+    case "TELL_NOTICED": return `You notice: ${creatureTell(String(e.creature), Number(e.index))}`;
+    case "RITE_FAILED": return `The rite falters. ${e.correctPlaces ? `${e.correctPlaces} sigil${e.correctPlaces === 1 ? " was" : "s were"} in the right place.` : "None of the sigils were in the right place."}`;
+    case "SOOTHE_REFUSED": return `It is unmoved by that. (${offeringName(String(e.offer))})`;
+    case "CONFRONTATION_ENDED": return ({ banished: e.via === "rite" ? "The rite holds. It unravels into the dark, and it's recorded in your bestiary." : "Banished. It's recorded in your bestiary.", pacified: "It settles, then wanders off, considerably happier. Recorded in your bestiary as befriended.", retreated: "You step back. Nothing lost.", withdrew: "You've had enough and withdraw. Nothing lost; try again any time.", interrupted: "You moved on, and so did it. Nothing lost." } as Record<string, string>)[String(e.outcome)] ?? "It's over.";
     case "TUNING_SET": return e.key === "reset" ? "Combat balance reset." : `Combat balance: ${e.key} = ${e.value}.`;
     case "COMMITMENT_SET": return `Weekly commitment set: ${Number(e.weeklyM).toLocaleString()} m.`;
     case "COMMITMENT_CLEARED": return "Weekly commitment cleared.";
@@ -728,6 +742,17 @@ function bar(label: string, v: number, max: number, cls: string) {
 }
 
 let practicePick = "cr.001";
+function creatureTell(id: string, i: number): string { return String(creatures(ctx()).find((x) => x.id === id)?.tells?.[i] ?? ""); }
+function offeringName(id: string): string { return String(offerings(ctx()).find((x) => x.id === id)?.name ?? id); }
+
+function fightStage(creatureId: string, cls: string, veil: boolean, tag: string) {
+  const pic = assetUrl("assets/img/0006.webp");
+  return h("div", { class: `fight-stage ${cls}` },
+    pic ? h("img", { src: pic, alt: "", class: "layer" }) : null,
+    h("div", { class: `creature cr-${creatureId.slice(3)} ${veil ? "veil" : ""}`, "aria-hidden": "true" }, h("i"), h("i")),
+    h("div", { class: "fx-layer", "aria-hidden": "true" }),
+    h("span", { class: "stage-tag" }, tag));
+}
 function viewKit() {
   const s = game.state, c2 = ctx(), gear = owned(c2), f = s.fight, tn = tuning(c2);
   const lastCompass = [...log].find((x) => x.kind === "COMPASS_READING");
@@ -738,12 +763,11 @@ function viewKit() {
     const cr = creatures(c2).find((x) => x.id === f.creatureId)!;
     const veil = s.veil?.state === "VEIL";
     const threshold = Math.ceil((f.maxIntegrity * tn.banishAtPct) / 100);
-    const pic = assetUrl("assets/img/0006.webp");
+    const tells: string[] = Array.isArray(cr.tells) ? cr.tells : [];
+    const noticed = tells.slice(0, f.tells ?? 0);
+    const sg = sigils(c2), riteLen = Array.isArray(cr.rite?.order) ? cr.rite.order.length : 0;
     parts.push(h("div", { class: "panel fight" },
-      h("div", { class: "fight-stage" },
-        pic ? h("img", { src: pic, alt: "", class: "layer" }) : null,
-        h("div", { class: `creature cr-${f.creatureId.slice(3)} ${veil ? "veil" : ""}`, "aria-hidden": "true" }, h("i"), h("i")),
-        h("span", { class: "stage-tag" }, "2D stand-in over a photo. Not AR.")),
+      fightStage(f.creatureId, fightFx.join(" "), veil, "2D stand-in over a photo. Not AR."),
       h("h3", {}, cr.name), h("p", { class: "muted small" }, cr.description ?? ""),
       bar("Its integrity", f.integrity, f.maxIntegrity, "foe"),
       bar("Your resolve", f.resolve, f.maxResolve, "you"),
@@ -756,9 +780,28 @@ function viewKit() {
         h("button", { class: "btn ghost", onclick: () => act({ type: "VEIL", on: !veil }) }, veil ? "Lift Spectacles" : "Lower Spectacles"),
         h("button", { class: `btn ${f.integrity <= threshold ? "" : "ghost"}`, onclick: () => act({ type: "CONFRONT", move: { kind: "banish" } }) }, "Banish"),
         h("button", { class: "btn ghost", onclick: () => act({ type: "CONFRONT", move: { kind: "retreat" } }) }, "Retreat (free)")),
+      h("div", { class: "fight-notes" },
+        h("div", { class: "row" }, h("strong", {}, "What you've noticed"),
+          h("button", { class: "btn small ghost", disabled: noticed.length >= tells.length, onclick: () => act({ type: "CONFRONT", move: { kind: "observe" } }) }, noticed.length >= tells.length ? "Nothing more to see" : "Observe (takes a turn)")),
+        noticed.length ? h("ul", { class: "tells" }, noticed.map((x) => h("li", {}, x))) : h("p", { class: "muted small" }, "Watch it before you act. What it does gives away how to end this, by force or otherwise.")),
+      riteLen ? h("div", { class: "rite" },
+        h("div", { class: "row" }, h("strong", {}, "Banishing rite"), h("span", { class: "muted small" }, `${riteLen} sigils, in order. Works at any strength.`)),
+        h("div", { class: "row wrap" }, sg.map((g) => h("button", { class: "sigil", "aria-label": `Sigil: ${g.name}`, disabled: riteDraft.length >= riteLen, onclick: () => { riteDraft.push(g.id); render(); } }, h("span", { class: "glyph" }, g.glyph), h("span", { class: "small" }, g.name)))),
+        h("div", { class: "row wrap" },
+          h("span", { class: "rite-draft", "aria-live": "polite" }, riteDraft.length ? riteDraft.map((x) => sg.find((g) => g.id === x)?.glyph ?? "?").join("  ") : "No sigils yet"),
+          h("button", { class: "btn small", disabled: riteDraft.length !== riteLen, onclick: () => { const order = riteDraft; riteDraft = []; act({ type: "CONFRONT", move: { kind: "rite", order } }); } }, "Perform the rite"),
+          h("button", { class: "btn small ghost", disabled: !riteDraft.length, onclick: () => { riteDraft = []; render(); } }, "Clear"))) : null,
+      h("div", { class: "row wrap" }, h("span", { class: "lbl" }, "Soothe"), offerings(c2).map((o) => h("button", { class: "btn small ghost", onclick: () => act({ type: "CONFRONT", move: { kind: "soothe", offer: o.id } }) }, o.name))),
       h("div", { class: "row wrap" }, h("span", { class: "lbl" }, "Spells"), spells(c2).map((sp) => h("button", { class: "btn small ghost", onclick: () => act({ type: "CONFRONT", move: { kind: "cast", spell: sp.id } }) }, sp.name))),
       h("div", { class: "row wrap" }, h("span", { class: "lbl" }, "Equipment"), ["it.lantern", "it.disruptor", "it.codex"].filter((i) => gear.includes(i)).map((i) => h("button", { class: "btn small ghost", onclick: () => act({ type: "CONFRONT", move: { kind: "item", item: i } }) }, itemName(i))),
         ["it.lantern", "it.disruptor", "it.codex"].some((i) => gear.includes(i)) ? null : h("span", { class: "muted small" }, "None that helps here yet."))));
+  } else if (fightAftermath) {
+    const a = fightAftermath, name = creatureName(a.creatureId);
+    parts.push(h("div", { class: "panel fight" },
+      fightStage(a.creatureId, a.outcome === "pacified" ? "fx-calm" : a.via === "rite" ? "fx-rite" : "fx-banish", false, "2D stand-in over a photo. Not AR."),
+      h("h3", {}, a.outcome === "pacified" ? `${name}, befriended` : `${name}, banished`),
+      h("p", {}, a.outcome === "pacified" ? "No one had offered it that in a very long time." : a.via === "rite" ? "The sigils hold. Whatever it was, it has gone somewhere else to be it." : "It thins to nothing with a sound like a page turning."),
+      h("button", { class: "btn", onclick: () => { fightAftermath = null; render(); } }, "Carry on")));
   } else {
     const sel = h("select", { "aria-label": "Creature" }, creatures(c2).map((x) => h("option", { value: x.id, selected: x.id === practicePick }, `${x.name}${(s.bestiary ?? []).includes(x.id) ? " (banished before)" : ""}`))) as HTMLSelectElement;
     sel.addEventListener("change", () => { practicePick = sel.value; });
@@ -785,7 +828,7 @@ function viewKit() {
         return h("label", { class: "row" }, h("span", { class: "lbl" }, TUNE_LABEL[k]), inp);
       }),
       h("button", { class: "btn small ghost", onclick: () => act({ type: "DEV_TUNE", key: "reset", value: null }) }, "Reset balance"),
-      h("h3", {}, "Bestiary"), (s.bestiary ?? []).length ? h("ul", {}, (s.bestiary ?? []).map((b) => h("li", {}, creatureName(b)))) : h("p", { class: "muted small" }, "Nothing banished yet."))));
+      h("h3", {}, "Bestiary"), (s.bestiary ?? []).length ? h("ul", {}, (s.bestiary ?? []).map((b) => h("li", {}, creatureName(b), (s.befriended ?? []).includes(b) ? h("span", { class: "tag ready" }, "befriended") : null))) : h("p", { class: "muted small" }, "Nothing banished yet."))));
   parts.push(creatureLab());
   parts.push(logPanel());
   return h("section", {}, parts);

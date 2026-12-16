@@ -30,6 +30,8 @@ export interface FightState {
   lanternLit: boolean;
   wardReady: boolean;
   disruptorCharges: number;
+  /** How many of the creature's tells you have noticed (observe), in order. */
+  tells?: number;
 }
 
 export interface LeagueLetter { rival: string; week: string; kind: "overtaken"; quip: number }
@@ -134,7 +136,13 @@ export function startFight(ctx: Ctx, creatureId: string, forced: boolean) {
 
 export type Move =
   | { kind: "strike" } | { kind: "defend" } | { kind: "identify" } | { kind: "cast"; spell: string }
-  | { kind: "item"; item: string } | { kind: "banish" } | { kind: "retreat" };
+  | { kind: "item"; item: string } | { kind: "banish" } | { kind: "retreat" }
+  | { kind: "observe" } | { kind: "rite"; order: string[] } | { kind: "soothe"; offer: string };
+
+/** Offerings for soothing a creature without fighting it. */
+export function offerings(ctx: Ctx): Json[] { return Array.isArray(ctx.bundle.sandbox?.json.offerings) ? ctx.bundle.sandbox!.json.offerings : []; }
+/** Sigils used in banishing rites. */
+export function sigils(ctx: Ctx): Json[] { return Array.isArray(ctx.bundle.sandbox?.json.sigils) ? ctx.bundle.sandbox!.json.sigils : []; }
 
 export function confront(ctx: Ctx, mv: Move) {
   const f = ctx.s.fight;
@@ -181,6 +189,33 @@ export function confront(ctx: Ctx, mv: Move) {
       } else throw new GameError("E_NOT_AVAILABLE", `${mv.item} has no use here`);
       break;
     }
+    case "observe": {
+      // Watching closely takes a turn, and shows the next thing it gives away. Nothing here rewards speed.
+      const tells: Json[] = Array.isArray(c.tells) ? c.tells : [];
+      const n = f.tells ?? 0;
+      if (n >= tells.length) throw new GameError("E_ALREADY_DONE", "nothing more to notice");
+      f.tells = n + 1;
+      f.defending = true; // you watch from a careful distance, so its next blow lands as if you'd braced
+      emit(ctx, { type: "TELL_NOTICED", creature: f.creatureId, index: n });
+      break;
+    }
+    case "rite": {
+      // Puzzle banishment: perform the creature's rite, sigils in the right order. Works at any integrity.
+      const want: string[] = Array.isArray(c.rite?.order) ? c.rite.order : [];
+      if (!want.length) throw new GameError("E_NOT_AVAILABLE", "this one has no rite");
+      if (!Array.isArray(mv.order) || mv.order.some((x) => !sigils(ctx).some((g) => g.id === x))) throw new GameError("E_BAD_ARGUMENT", "sigils");
+      if (mv.order.length === want.length && mv.order.every((x, i) => x === want[i])) {
+        return endKindly(ctx, f, c, "banished", "rite");
+      }
+      emit(ctx, { type: "RITE_FAILED", creature: f.creatureId, correctPlaces: mv.order.filter((x, i) => x === want[i]).length });
+      break;
+    }
+    case "soothe": {
+      if (!offerings(ctx).some((o) => o.id === mv.offer)) throw new GameError("E_UNKNOWN_ID", mv.offer);
+      if (c.soothe && mv.offer === c.soothe) return endKindly(ctx, f, c, "pacified", "soothe");
+      emit(ctx, { type: "SOOTHE_REFUSED", creature: f.creatureId, offer: mv.offer });
+      break;
+    }
     case "banish": {
       const threshold = Math.ceil((f.maxIntegrity * t.banishAtPct) / 100);
       if (f.integrity > threshold) throw new GameError("E_NOT_AVAILABLE", `weaken it to ${threshold} first`);
@@ -196,6 +231,17 @@ export function confront(ctx: Ctx, mv: Move) {
   }
   f.turn += 1;
   if (creatureActs) creatureTurn(ctx, f, c, t);
+}
+
+/** Ends a confrontation by rite or by kindness. Same reward as banishing; the creature goes in the bestiary. */
+function endKindly(ctx: Ctx, f: FightState, c: Json, outcome: "banished" | "pacified", via: string) {
+  emit(ctx, { type: "CONFRONTATION_ENDED", creature: f.creatureId, outcome, via, turns: f.turn + 1 });
+  const b = ctx.s.bestiary ?? [];
+  addSorted(b, f.creatureId);
+  ctx.s.bestiary = b;
+  if (outcome === "pacified") { const p = ctx.s.befriended ?? []; addSorted(p, f.creatureId); ctx.s.befriended = p; }
+  award(ctx, `banish:${f.creatureId}`, Number(c.reward) || 0);
+  delete ctx.s.fight;
 }
 
 function hit(ctx: Ctx, f: FightState, dmg: number, how: string) {
@@ -321,7 +367,7 @@ export function afterDistance(ctx: Ctx) {
 
 export function resetMechanic(ctx: Ctx, what: "gear" | "combat" | "commitment" | "league") {
   if (what === "gear") delete ctx.s.gear;
-  if (what === "combat") { delete ctx.s.fight; delete ctx.s.tuning; delete ctx.s.bestiary; }
+  if (what === "combat") { delete ctx.s.fight; delete ctx.s.tuning; delete ctx.s.bestiary; delete ctx.s.befriended; }
   if (what === "commitment") delete ctx.s.commitment;
   if (what === "league") delete ctx.s.league;
 }

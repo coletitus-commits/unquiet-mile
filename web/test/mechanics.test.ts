@@ -50,6 +50,40 @@ describe("confrontations", () => {
     expect(g.state.ledger.sovereigns).toBe(sov + 10); // no repeat reward
   });
 
+  it("observing reveals tells in order, one per turn, and then there's nothing more to notice", () => {
+    const g = sandboxGame();
+    run(g, "safe on", "confront cr.002", "observe", "observe", "observe");
+    expect(events(g, "TELL_NOTICED").map((e) => e.index)).toEqual([0, 1, 2]);
+    expect(g.state.fight!.tells).toBe(3);
+    expect(tryCmd(g, "observe").errorCode).toBe("E_ALREADY_DONE");
+  });
+
+  it("puzzle banishment: the right rite works at full strength, a wrong one only costs a turn", () => {
+    const g = sandboxGame();
+    run(g, "safe on", "confront cr.002", "rite sg.key sg.moon sg.salt");
+    expect(events(g, "RITE_FAILED").at(-1)!.correctPlaces).toBe(1);
+    expect(g.state.fight!.turn).toBe(1);
+    expect(tryCmd(g, "rite sg.nope").errorCode).toBe("E_BAD_ARGUMENT");
+    const sov = g.state.ledger.sovereigns;
+    run(g, "rite sg.moon sg.key sg.salt");
+    expect(g.state.fight).toBeUndefined();
+    const end = events(g, "CONFRONTATION_ENDED").at(-1)!;
+    expect([end.outcome, end.via]).toEqual(["banished", "rite"]);
+    expect(g.state.ledger.sovereigns).toBe(sov + 20);
+    expect(g.state.bestiary).toEqual(["cr.002"]);
+  });
+
+  it("nonviolent ending: the right offering calms it, pays the same, and it's remembered as befriended", () => {
+    const g = sandboxGame();
+    run(g, "safe on", "confront cr.003", "soothe of.biscuit");
+    expect(events(g, "SOOTHE_REFUSED")).toHaveLength(1);
+    expect(tryCmd(g, "soothe of.nothing").errorCode).toBe("E_UNKNOWN_ID");
+    run(g, "soothe of.name");
+    expect(events(g, "CONFRONTATION_ENDED").at(-1)!.outcome).toBe("pacified");
+    expect(g.state.befriended).toEqual(["cr.003"]);
+    expect(g.state.ledger.sovereigns).toBe(30);
+  });
+
   it("running out of resolve, retreating or walking away all end it with no penalty", () => {
     const g = sandboxGame();
     run(g, "safe on", "confront cr.003");

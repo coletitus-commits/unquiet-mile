@@ -421,10 +421,15 @@ export function loadBundle(input: BundleInput, opts: LoadOptions = {}): Bundle {
       };
       arr(sb.items).forEach((it: Json, i: number) => { uniq(it?.id, `sandbox.items[${i}]`, /^it\.[a-z0-9-]+$/); if (!(Number.isInteger(it?.price) && it.price >= 0)) bad("E_BAD_VALUE", `sandbox.items[${i}].price`); });
       arr(sb.spells).forEach((x: Json, i: number) => uniq(x?.id, `sandbox.spells[${i}]`, /^sp\.[a-z0-9-]+$/));
+      arr(sb.sigils).forEach((x: Json, i: number) => uniq(x?.id, `sandbox.sigils[${i}]`, /^sg\.[a-z0-9-]+$/));
+      arr(sb.offerings).forEach((x: Json, i: number) => uniq(x?.id, `sandbox.offerings[${i}]`, /^of\.[a-z0-9-]+$/));
       arr(sb.creatures).forEach((c: Json, i: number) => {
         uniq(c?.id, `sandbox.creatures[${i}]`, /^cr\.[0-9]{3}$/);
         if (!(Number.isInteger(c?.integrity) && c.integrity > 0) || !(Number.isInteger(c?.attack) && c.attack >= 0)) bad("E_BAD_VALUE", `sandbox.creatures[${i}]`);
         if (!arr(sb.spells).some((x: Json) => x?.id === c?.weakness)) bad("E_MISSING_REF", `sandbox.creatures[${i}].weakness`, c?.weakness);
+        if (c?.soothe !== undefined && !arr(sb.offerings).some((x: Json) => x?.id === c.soothe)) bad("E_MISSING_REF", `sandbox.creatures[${i}].soothe`, c.soothe);
+        if (c?.rite !== undefined) arr(c.rite?.order).forEach((g: Json) => { if (!arr(sb.sigils).some((x: Json) => x?.id === g)) bad("E_MISSING_REF", `sandbox.creatures[${i}].rite`, g); });
+        if (c?.tells !== undefined && !arr(c.tells).every((x: Json) => typeof x === "string")) bad("E_BAD_VALUE", `sandbox.creatures[${i}].tells`);
       });
       arr(sb.league?.rivals).forEach((r: Json, i: number) => { uniq(r?.id, `sandbox.league.rivals[${i}]`, /^rv\.[0-9]{3}$/); if (!(Number(r?.weeklyM) > 0)) bad("E_BAD_VALUE", `sandbox.league.rivals[${i}].weeklyM`); });
       sandbox = { json: sb, fingerprint: digest(sb), explorePackId: sb.explorationPack, spontaneous, bucketMm: Math.round(bucketM * 1000), cooldownS: Math.round(cooldownH * 3600) };

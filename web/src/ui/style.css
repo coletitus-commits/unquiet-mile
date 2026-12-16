@@ -333,3 +333,50 @@ body.field-mode main, body.field-mode footer, body.field-mode header { display: 
 .field .bubble { top: max(4.6rem, calc(var(--by) - 4.5rem)); }
 @media (max-width: 700px) { .field .bubble { max-width: 70%; } .field .bubble.left { right: auto; left: 4%; } .field .bubble.right { left: auto; right: 4%; } }
 .field-sheet { margin: 0 auto; max-width: 560px; }
+
+/* ---------------------------------------------------------------- phase 2: combat presentation */
+.fight-stage .fx-layer { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.fight-notes, .rite { border-top: 1px solid var(--line); margin-top: .5rem; padding-top: .5rem; }
+.tells { margin: .3rem 0; padding-left: 1.1rem; font-style: italic; }
+.sigil { display: inline-flex; flex-direction: column; align-items: center; min-width: 56px; min-height: 56px; padding: .3rem; border: 2px solid var(--brass-dk); border-radius: 8px; background: #fffaf0; cursor: pointer; font-family: inherit; color: var(--ink); }
+.sigil .glyph { font-size: 1.4rem; line-height: 1; }
+.sigil:disabled { opacity: .45; cursor: default; }
+.rite-draft { min-width: 8rem; font-size: 1.4rem; letter-spacing: .2em; padding: .1rem .5rem; border-bottom: 2px dotted var(--brass-dk); }
+@media (prefers-reduced-motion: no-preference) {
+  .fight-stage.fx-hit .creature { animation: fx-hit .45s ease-out; }
+  .fight-stage.fx-hit .fx-layer { animation: fx-flash .3s ease-out; background: rgba(255, 255, 255, .5); opacity: 0; }
+  .fight-stage.fx-spell .fx-layer, .fight-stage.fx-weak .fx-layer { background: radial-gradient(circle at 50% 50%, transparent 0 10%, rgba(180, 230, 255, .8) 12%, transparent 16%); animation: fx-ring .8s ease-out forwards; }
+  .fight-stage.fx-weak .creature { animation: fx-hit .6s ease-out 2; }
+  .fight-stage.fx-weak .fx-layer { background: radial-gradient(circle at 50% 50%, transparent 0 10%, rgba(255, 230, 150, .95) 12%, transparent 18%); }
+  .fight-stage.fx-struck { animation: fx-shake .45s ease-in-out .25s; }
+  .fight-stage.fx-struck .creature { animation: fx-lunge .5s ease-in-out; }
+  .fight-stage.fx-struck .fx-layer { box-shadow: inset 0 0 80px 30px rgba(150, 10, 10, .85); opacity: 0; animation: fx-flash .7s ease-out .25s; }
+  .fight-stage.fx-ward .fx-layer { background: radial-gradient(circle, rgba(255, 240, 200, .0) 40%, rgba(255, 220, 140, .7) 60%, transparent 70%); animation: fx-flash .8s ease-out; opacity: 0; }
+  .fight-stage.fx-ward .creature { animation: fx-recoil .5s ease-out; }
+  .fight-stage.fx-tell .creature { animation: fx-tell 1.2s ease-in-out; }
+  .fight-stage.fx-ritefail .fx-layer { background: repeating-conic-gradient(from 0deg, rgba(120, 80, 200, .35) 0 10deg, transparent 10deg 30deg); animation: fx-spinout .9s ease-out forwards; }
+  .fight-stage.fx-refused .creature { animation: fx-nope .6s ease-in-out; }
+  .fight-stage.fx-lantern .fx-layer { background: radial-gradient(circle at 20% 90%, rgba(255, 200, 100, .55), transparent 55%); animation: fx-glow 1.2s ease-out forwards; }
+  .fight-stage.fx-brace { animation: fx-brace .4s ease-out; }
+  .fight-stage.fx-banish .creature { animation: fx-dissolve 1.6s ease-in forwards; }
+  .fight-stage.fx-rite .creature { animation: fx-unravel 1.8s ease-in forwards; }
+  .fight-stage.fx-rite .fx-layer { background: repeating-conic-gradient(from 0deg, rgba(230, 194, 122, .45) 0 6deg, transparent 6deg 24deg); animation: fx-spinin 1.8s ease-in forwards; }
+  .fight-stage.fx-calm .creature { animation: fx-calm 2.4s ease-in-out forwards; }
+}
+.fight-stage.fx-banish .creature, .fight-stage.fx-rite .creature { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) { .fight-stage.fx-banish .creature, .fight-stage.fx-rite .creature { opacity: 1; } }
+@keyframes fx-hit { 0% { filter: brightness(3) blur(0); translate: -50% -50%; } 30% { translate: -44% -50%; } 60% { translate: -55% -50%; } 100% { translate: -50% -50%; } }
+@keyframes fx-flash { 0% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes fx-ring { 0% { transform: scale(.4); opacity: 1; } 100% { transform: scale(3); opacity: 0; } }
+@keyframes fx-shake { 0%, 100% { transform: none; } 20% { transform: translate(-6px, 3px); } 40% { transform: translate(5px, -4px); } 60% { transform: translate(-4px, 2px); } 80% { transform: translate(3px, 0); } }
+@keyframes fx-lunge { 0%, 100% { scale: 1; } 45% { scale: 1.6; filter: brightness(1.4); } }
+@keyframes fx-recoil { 40% { scale: .8; translate: -50% -42%; } }
+@keyframes fx-tell { 0%, 100% { filter: none; } 50% { filter: drop-shadow(0 0 22px rgba(255, 240, 170, .95)) brightness(1.3); } }
+@keyframes fx-spinout { 0% { transform: rotate(0) scale(.6); opacity: 1; } 100% { transform: rotate(90deg) scale(1.6); opacity: 0; } }
+@keyframes fx-spinin { 0% { transform: rotate(0) scale(2); opacity: 0; } 40% { opacity: 1; } 100% { transform: rotate(-180deg) scale(.1); opacity: 0; } }
+@keyframes fx-nope { 25% { rotate: -10deg; } 50% { rotate: 10deg; } 75% { rotate: -6deg; } }
+@keyframes fx-glow { 0% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes fx-brace { 50% { transform: scale(.985); } }
+@keyframes fx-dissolve { 0% { opacity: 1; filter: blur(0); } 100% { opacity: 0; filter: blur(14px); scale: 1.8; } }
+@keyframes fx-unravel { 0% { opacity: 1; } 100% { opacity: 0; rotate: 540deg; scale: .05; } }
+@keyframes fx-calm { 0% { filter: none; } 40% { filter: hue-rotate(80deg) brightness(1.3); scale: .9; } 100% { opacity: 0; translate: 60% -60%; scale: .5; filter: hue-rotate(80deg); } }

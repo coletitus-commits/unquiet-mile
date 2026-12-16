@@ -46,6 +46,9 @@ export const COMMANDS: CommandHelp[] = [
   { usage: "confront <creatureId>", does: "Start a practice confrontation (needs a safe stop; always optional)" },
   { usage: "strike | defend | identify | banish | retreat", does: "Confrontation moves. Retreat is always free" },
   { usage: "cast <spellId>", does: "Cast a spell in a confrontation" },
+  { usage: "observe", does: "Watch the creature for a turn and notice its next tell" },
+  { usage: "rite <sigil> <sigil> ...", does: "Perform a banishing rite: sigils in order (puzzle banishment, any time)" },
+  { usage: "soothe <offeringId>", does: "Try to calm the creature instead (nonviolent ending)" },
   { usage: "use <itemId>", does: "Use equipment in a confrontation (lantern, disruptor, codex)" },
   { usage: "commit <metres>|off", does: "Set or clear your own weekly walking commitment" },
   { usage: "league on|off", does: "Join or leave the rival league (fictional rivals)" },
@@ -174,6 +177,9 @@ function parseTokens(t: string[]): Parsed {
     case "strike": case "defend": case "identify": case "banish": case "retreat":
       arity(t, 1); return act({ type: "CONFRONT", move: { kind: t[0] } as { kind: "strike" } });
     case "cast": arity(t, 2); return act({ type: "CONFRONT", move: { kind: "cast", spell: id(a1, "spellId") } });
+    case "observe": arity(t, 1); return act({ type: "CONFRONT", move: { kind: "observe" } });
+    case "rite": if (t.length < 2) throw new GameError("E_BAD_ARGUMENT", "rite <sigil> ..."); return act({ type: "CONFRONT", move: { kind: "rite", order: t.slice(1) } });
+    case "soothe": arity(t, 2); return act({ type: "CONFRONT", move: { kind: "soothe", offer: id(a1, "offeringId") } });
     case "use": arity(t, 2); return act({ type: "CONFRONT", move: { kind: "item", item: id(a1, "itemId") } });
     case "commit": arity(t, 2); return act({ type: "COMMITMENT", weeklyM: a1 === "off" ? null : num(a1, "metres") });
     case "league": arity(t, 2); if (a1 !== "on" && a1 !== "off") throw new GameError("E_BAD_ARGUMENT", "on|off"); return act({ type: "LEAGUE", on: a1 === "on" });
