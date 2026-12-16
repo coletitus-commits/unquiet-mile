@@ -1,0 +1,17 @@
+{
+  "name": "unquiet-mile-web",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Browser companion and AI playtest harness for The Unquiet Mile (simulation only).",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "validate:fixtures": "python3 -I ../package-kit/tools/um_package.py validate-world ../contract/fixtures/world-qa-chart && python3 -I ../package-kit/tools/um_package.py validate ../contract/fixtures/case-qa-001 --world ../contract/fixtures/world-qa-chart && python3 -I ../package-kit/tools/um_package.py validate ../contract/fixtures/case-qa-002 --world ../contract/fixtures/world-qa-chart"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  }
+}

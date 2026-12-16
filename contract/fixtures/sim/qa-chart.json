@@ -1,0 +1,93 @@
+{
+  "format": "unquiet-mile-sim",
+  "formatVersion": 1,
+  "id": "sim.qa-chart",
+  "world": "world.qa-chart",
+  "note": "Synthetic tester's chart in local metres (frame fixture_m). Not a real route, not navigation. Coordinates for fixture places live here, never in packages.",
+  "frame": "fixture_m",
+  "bindings": {
+    "pl.qa-p0": {
+      "x": 0,
+      "y": 0,
+      "allowedAccess": false,
+      "reviewed": true
+    },
+    "pl.qa-p1": {
+      "x": 300,
+      "y": 0,
+      "allowedAccess": true,
+      "reviewed": true
+    },
+    "pl.qa-p2": {
+      "x": 700,
+      "y": 0,
+      "allowedAccess": true,
+      "reviewed": true
+    },
+    "pl.qa-p3": {
+      "x": 1000,
+      "y": 0,
+      "allowedAccess": true,
+      "reviewed": true
+    },
+    "pl.qa-p4": {
+      "x": 500,
+      "y": 300,
+      "allowedAccess": false,
+      "reviewed": true
+    }
+  },
+  "waypoints": {
+    "wp.p0": {
+      "x": 0,
+      "y": 0
+    },
+    "wp.p1": {
+      "x": 300,
+      "y": 0
+    },
+    "wp.p2": {
+      "x": 700,
+      "y": 0
+    },
+    "wp.p3": {
+      "x": 1000,
+      "y": 0
+    },
+    "wp.l0": {
+      "x": 0,
+      "y": -500
+    },
+    "wp.l1": {
+      "x": 3218.688,
+      "y": -500
+    }
+  },
+  "routes": [
+    {
+      "id": "rt.main",
+      "name": "Fixture route P0 to P3 (1,000 m)",
+      "points": [
+        "wp.p0",
+        "wp.p1",
+        "wp.p2",
+        "wp.p3"
+      ]
+    },
+    {
+      "id": "rt.long",
+      "name": "Fixture long route (exactly 3,218.688 m)",
+      "points": [
+        "wp.l0",
+        "wp.l1"
+      ]
+    }
+  ],
+  "defaults": {
+    "route": "rt.main",
+    "waypoint": "wp.p0",
+    "zone": "America/Los_Angeles",
+    "clock": "2026-12-14T17:00:00Z",
+    "seed": 42
+  }
+}

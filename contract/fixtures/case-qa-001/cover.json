@@ -1,0 +1,18 @@
+{
+  "format": "unquiet-mile-case",
+  "formatVersion": 1,
+  "id": "case.qa-001",
+  "version": "1.0.0",
+  "world": "world.qa-chart",
+  "title": "QA Fixture 001: The Two Tags",
+  "blurb": "A test crate left the QA Depot wearing a tag that two witnesses describe in two different colours. A disposable test case for the browser companion; it has nothing to do with any real case.",
+  "estimatedMiles": 2,
+  "estimatedDays": 1,
+  "chapters": 3,
+  "placesUsed": ["pl.qa-p1", "pl.qa-p2", "pl.qa-p3", "pl.qa-p4"],
+  "contentNotes": ["Paperwork"],
+  "requires": [],
+  "enrichedBy": [],
+  "minAppVersion": "0.3.0",
+  "testCase": true
+}

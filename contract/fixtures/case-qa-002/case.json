@@ -1,0 +1,49 @@
+{
+  "id": "case.qa-002",
+  "authorNotes": "Second disposable fixture (P32). One chapter, one encounter with a remote alternative, one choice puzzle, two outcomes.",
+  "statements": [
+    { "id": "st.001", "text": "The archive bell rang once at noon.", "truth": "true" },
+    { "id": "st.002", "text": "The archive bell rang twice at noon.", "truth": "false" }
+  ],
+  "proofs": [ { "statement": "st.001", "when": { "evidence": "ev.001" } } ],
+  "characters": [ { "id": "cc.001", "name": "Bellringer Proof", "register": "educated", "description": "Fixture bellringer." } ],
+  "evidence": [ { "id": "ev.001", "name": "Bell log", "description": "One entry at noon. One stroke." } ],
+  "chapters": [ { "id": "ch.01", "title": "Noon", "unlock": { "always": true } } ],
+  "beats": [
+    { "id": "b.001", "chapter": "ch.01", "essential": true, "unlock": { "always": true },
+      "effects": [ { "playLine": "ln.001" }, { "revealPlace": { "place": "pl.qa-p3", "method": "marker" } } ] },
+    { "id": "b.002", "chapter": "ch.01", "essential": true, "unlock": { "encounter": "en.001" },
+      "effects": [ { "offerPuzzle": "pz.001" } ] },
+    { "id": "b.003", "chapter": "ch.01", "essential": true, "unlock": { "all": [ { "puzzle": "pz.001" }, { "proven": "st.001" } ] },
+      "effects": [ { "openConclusion": true } ] }
+  ],
+  "lines": [
+    { "id": "ln.001", "speaker": "cc.001", "kind": "monologue", "channel": "story", "text": "The bell rang at noon. How many times is, apparently, a matter of opinion." },
+    { "id": "ln.002", "speaker": "c.narrator", "kind": "recap", "text": "The bell log, open at today: one stroke." },
+    { "id": "ln.003", "speaker": "c.narrator", "kind": "recap", "text": "The answer is one." },
+    { "id": "ln.004", "speaker": "c.narrator", "kind": "monologue", "channel": "story", "text": "The bell resumes its patience." }
+  ],
+  "letters": [
+    { "id": "lt.001", "from": "cc.001", "subject": "The log", "body": "I have copied the bell log for you.", "notification": "A letter has arrived", "effects": [ { "playLine": "ln.002" } ] }
+  ],
+  "puzzles": [
+    { "id": "pz.001", "type": "choice", "prompt": "How many strokes does the log record?", "options": [ "None", "One", "Two" ], "answer": 1,
+      "hints": [ "Read the log." ], "onSolve": [ { "reputation": 1 } ], "autoResolve": { "recap": "ln.003", "effects": [] } }
+  ],
+  "encounters": [
+    { "id": "en.001", "place": "pl.qa-p3", "essential": true, "when": { "beat": "b.001" },
+      "presentation": { "type": "scene", "line": "ln.002" },
+      "fallback": { "type": "letter", "letter": "lt.001" },
+      "remote": { "when": { "distance": { "scope": "case", "atLeastM": 500 } }, "letter": "lt.001" },
+      "onComplete": [ { "giveEvidence": "ev.001" } ] }
+  ],
+  "conclusion": {
+    "available": { "beat": "b.003" },
+    "questions": [ { "id": "q.01", "prompt": "How many times did the bell ring?", "answers": [ { "id": "a.001", "text": "Once", "statement": "st.001" }, { "id": "a.002", "text": "Twice", "statement": "st.002" } ] } ],
+    "outcomes": [
+      { "id": "oc.01", "match": { "q.01": [ "a.001" ] }, "effects": [ { "reputation": 2 } ] },
+      { "id": "oc.02", "match": {}, "effects": [] }
+    ],
+    "epilogue": "ln.004"
+  }
+}

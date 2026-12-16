@@ -1,0 +1,413 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://unquietmile.local/schema/unquiet-mile.schema.json",
+  "title": "The Unquiet Mile package formats, version 1",
+  "description": "Three documents: a world pack (world.json, public), a case cover (cover.json, public) and a case body (case.json, sealed). The validator checks each against the matching $defs entry. See PACKAGE_GUIDE.md for meaning and examples.",
+  "$defs": {
+
+    "worldId":     { "type": "string", "pattern": "^(d|pl|c|in)\\.[a-z0-9-]{2,40}$", "description": "Readable public ID from the world pack: d.* district, pl.* place, c.* recurring character, in.* institution." },
+    "placeId":     { "type": "string", "pattern": "^pl\\.[a-z0-9-]{2,40}$" },
+    "districtId":  { "type": "string", "pattern": "^d\\.[a-z0-9-]{2,40}$" },
+    "characterRef":{ "type": "string", "pattern": "^(c\\.[a-z0-9-]{2,40}|cc\\.[0-9]{3})$", "description": "A recurring world character (c.*) or a case character (cc.###)." },
+    "caseId":      { "type": "string", "pattern": "^case\\.[a-z0-9-]{2,40}$" },
+    "uuid":        { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" },
+
+    "statementId": { "type": "string", "pattern": "^st\\.[0-9]{3}$" },
+    "evidenceId":  { "type": "string", "pattern": "^ev\\.[0-9]{3}$" },
+    "chapterId":   { "type": "string", "pattern": "^ch\\.[0-9]{2}$" },
+    "beatId":      { "type": "string", "pattern": "^b\\.[0-9]{3}$" },
+    "lineId":      { "type": "string", "pattern": "^ln\\.[0-9]{3,4}$" },
+    "letterId":    { "type": "string", "pattern": "^lt\\.[0-9]{3}$" },
+    "dialogueId":  { "type": "string", "pattern": "^dl\\.[0-9]{3}$" },
+    "nodeId":      { "type": "string", "pattern": "^n\\.[0-9]{2,3}$" },
+    "puzzleId":    { "type": "string", "pattern": "^pz\\.[0-9]{3}$" },
+    "placeStateId":{ "type": "string", "pattern": "^ps\\.[0-9]{3}$" },
+    "encounterId": { "type": "string", "pattern": "^en\\.[0-9]{3}$" },
+    "rivalStageId":{ "type": "string", "pattern": "^rv\\.[0-9]{3}$" },
+    "questionId":  { "type": "string", "pattern": "^q\\.[0-9]{2}$" },
+    "answerId":    { "type": "string", "pattern": "^a\\.[0-9]{3}$" },
+    "outcomeId":   { "type": "string", "pattern": "^oc\\.[0-9]{2}$" },
+    "flagId":      { "type": "string", "pattern": "^f\\.[0-9]{3}$" },
+    "foreshadowId":{ "type": "string", "pattern": "^fs\\.[0-9]{3}$" },
+    "commendationId": { "type": "string", "pattern": "^cm\\.[0-9]{3}$" },
+    "worldFlagId": { "type": "string", "pattern": "^w\\.[a-z0-9-]{2,40}\\.[0-9]{3}$", "description": "A world flag a case may set on completion: w.<case slug>.###" },
+
+    "caseAsset":   { "type": "string", "pattern": "^assets/(img|aud|mdl|vid)/[0-9]{4}\\.(webp|png|jpg|ogg|glb|mp4)$", "description": "Sealed case assets use numbered filenames only." },
+    "worldAsset":  { "type": "string", "pattern": "^assets/(img|aud|mdl|vid)/[a-z0-9-]{2,60}\\.(webp|png|jpg|ogg|glb|mp4)$" },
+    "anyAsset":    { "anyOf": [ { "$ref": "#/$defs/caseAsset" }, { "$ref": "#/$defs/worldAsset" } ] },
+
+    "intensity":   { "enum": ["gentle", "standard", "intense"] },
+    "text": {
+      "description": "Plain string, or intensity variants. 'standard' is required when variants are used. Placeholders: {investigator.name} {investigator.address} {investigator.title} {stats.today_miles} {stats.week_miles} {stats.case_miles} {stats.lifetime_miles} {case.day}",
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "object", "required": ["standard"], "additionalProperties": false,
+          "properties": { "gentle": { "type": "string" }, "standard": { "type": "string" }, "intense": { "type": "string" } } }
+      ]
+    },
+    "assetVariants": {
+      "description": "One asset, or intensity variants of it.",
+      "oneOf": [
+        { "$ref": "#/$defs/anyAsset" },
+        { "type": "object", "required": ["standard"], "additionalProperties": false,
+          "properties": { "gentle": { "$ref": "#/$defs/anyAsset" }, "standard": { "$ref": "#/$defs/anyAsset" }, "intense": { "$ref": "#/$defs/anyAsset" } } }
+      ]
+    },
+
+    "condition": {
+      "description": "Exactly one key. Combine with all / any / not.",
+      "type": "object", "minProperties": 1, "maxProperties": 1,
+      "properties": {
+        "all":   { "type": "array", "items": { "$ref": "#/$defs/condition" }, "minItems": 1 },
+        "any":   { "type": "array", "items": { "$ref": "#/$defs/condition" }, "minItems": 1 },
+        "not":   { "$ref": "#/$defs/condition" },
+        "always":{ "const": true },
+        "flag":  { "$ref": "#/$defs/flagId" },
+        "worldFlag": { "type": "string", "pattern": "^w\\.[a-z0-9-]{2,40}(\\.[0-9]{3})?$" },
+        "evidence": { "$ref": "#/$defs/evidenceId" },
+        "proven":   { "$ref": "#/$defs/statementId" },
+        "claimed":  { "$ref": "#/$defs/statementId" },
+        "beat":     { "$ref": "#/$defs/beatId" },
+        "chapter":  { "$ref": "#/$defs/chapterId" },
+        "puzzle":   { "$ref": "#/$defs/puzzleId" },
+        "encounter":{ "$ref": "#/$defs/encounterId" },
+        "distance": { "type": "object", "required": ["scope", "atLeastM"], "additionalProperties": false,
+                      "properties": { "scope": { "enum": ["case", "today", "week", "lifetime"] }, "atLeastM": { "type": "number", "minimum": 0 } } },
+        "visits":   { "type": "object", "required": ["place"], "additionalProperties": false,
+                      "properties": { "place": { "$ref": "#/$defs/placeId" }, "atLeast": { "type": "integer", "minimum": 0 }, "atMost": { "type": "integer", "minimum": 0 } } },
+        "daysSinceVisit": { "type": "object", "required": ["place", "atLeast"], "additionalProperties": false,
+                      "properties": { "place": { "$ref": "#/$defs/placeId" }, "atLeast": { "type": "number", "minimum": 0 } } },
+        "caseDay":  { "type": "object", "additionalProperties": false,
+                      "properties": { "atLeast": { "type": "integer", "minimum": 1 }, "atMost": { "type": "integer", "minimum": 1 } } },
+        "mode":     { "enum": ["expedition", "detective"] },
+        "intensity":{ "type": "object", "required": ["atLeast"], "additionalProperties": false, "properties": { "atLeast": { "$ref": "#/$defs/intensity" } } },
+        "caseCompleted": { "$ref": "#/$defs/caseId" },
+        "relationship": { "type": "object", "required": ["character", "atLeast"], "additionalProperties": false,
+                      "properties": { "character": { "$ref": "#/$defs/characterRef" }, "atLeast": { "type": "integer" } } },
+        "daylight": { "const": true },
+        "chance":   { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "Rolled once per place visit or per day; validator treats it as eventually true." }
+      },
+      "additionalProperties": false
+    },
+
+    "effect": {
+      "description": "Exactly one key.",
+      "type": "object", "minProperties": 1, "maxProperties": 1, "additionalProperties": false,
+      "properties": {
+        "setFlag":   { "$ref": "#/$defs/flagId" },
+        "clearFlag": { "$ref": "#/$defs/flagId" },
+        "giveEvidence": { "$ref": "#/$defs/evidenceId" },
+        "assert":    { "type": "object", "required": ["statement", "by"], "additionalProperties": false,
+                       "properties": { "statement": { "$ref": "#/$defs/statementId" }, "by": { "$ref": "#/$defs/characterRef" } },
+                       "description": "A character claims a statement. It becomes a claim in the notebook, never a fact." },
+        "prove":     { "$ref": "#/$defs/statementId", "description": "Force a statement to proven. Prefer 'proofs' rules instead." },
+        "pinHypothesis": { "$ref": "#/$defs/statementId", "description": "Suggest a hypothesis card the player may keep or discard." },
+        "revealAnomaly": { "$ref": "#/$defs/statementId", "description": "Show an anomaly statement in the notebook's Anomalies section." },
+        "playLine":  { "$ref": "#/$defs/lineId" },
+        "sendLetter":{ "$ref": "#/$defs/letterId" },
+        "startDialogue": { "$ref": "#/$defs/dialogueId" },
+        "offerPuzzle":   { "$ref": "#/$defs/puzzleId" },
+        "completeBeat":  { "$ref": "#/$defs/beatId" },
+        "setPlaceState": { "type": "object", "required": ["place", "state"], "additionalProperties": false,
+                           "properties": { "place": { "$ref": "#/$defs/placeId" }, "state": { "$ref": "#/$defs/placeStateId" } } },
+        "revealPlace":   { "type": "object", "required": ["place", "method"], "additionalProperties": false,
+                           "properties": { "place": { "$ref": "#/$defs/placeId" },
+                                           "method": { "enum": ["marker", "searchArea", "compass", "photo", "riddle"] },
+                                           "searchRadiusM": { "type": "integer", "minimum": 20, "maximum": 400 },
+                                           "hint": { "$ref": "#/$defs/text" },
+                                           "image": { "$ref": "#/$defs/anyAsset" } } },
+        "relationship":  { "type": "object", "required": ["character", "delta"], "additionalProperties": false,
+                           "properties": { "character": { "$ref": "#/$defs/characterRef" }, "delta": { "type": "integer", "minimum": -5, "maximum": 5 } } },
+        "reputation":    { "type": "integer", "minimum": -10, "maximum": 25 },
+        "currency":      { "type": "integer", "minimum": 0, "maximum": 500 },
+        "commendation":  { "$ref": "#/$defs/commendationId" },
+        "openConclusion":{ "const": true }
+      }
+    },
+    "effects": { "type": "array", "items": { "$ref": "#/$defs/effect" } },
+
+    "notification": { "type": "string", "maxLength": 60, "description": "Spoiler-safe preview shown on the lock screen. Never names a case character, place or evidence." },
+
+    "world": {
+      "type": "object",
+      "required": ["format", "formatVersion", "id", "version", "title", "town", "districts", "places", "characters"],
+      "additionalProperties": false,
+      "properties": {
+        "format": { "const": "unquiet-mile-world" },
+        "formatVersion": { "const": 1 },
+        "id": { "type": "string", "pattern": "^world\\.[a-z0-9-]{2,40}$" },
+        "version": { "type": "string" },
+        "title": { "type": "string" },
+        "town": { "type": "object", "required": ["name", "summary"], "additionalProperties": false,
+                  "properties": { "name": { "type": "string" }, "year": { "type": "integer" }, "summary": { "type": "string" }, "mapStyle": { "type": "string" } } },
+        "districts": { "type": "array", "items": { "type": "object", "required": ["id", "name"], "additionalProperties": false,
+          "properties": { "id": { "$ref": "#/$defs/districtId" }, "name": { "type": "string" }, "mood": { "enum": ["inviting", "neutral", "uneasy", "forbidding"] },
+                          "description": { "type": "string" }, "ambience": { "$ref": "#/$defs/worldAsset" }, "music": { "$ref": "#/$defs/worldAsset" } } } },
+        "institutions": { "type": "array", "items": { "type": "object", "required": ["id", "name"], "additionalProperties": false,
+          "properties": { "id": { "type": "string", "pattern": "^in\\.[a-z0-9-]{2,40}$" }, "name": { "type": "string" }, "description": { "type": "string" }, "place": { "$ref": "#/$defs/placeId" } } } },
+        "places": { "type": "array", "items": { "type": "object", "required": ["id", "name", "district"], "additionalProperties": false,
+          "properties": {
+            "id": { "$ref": "#/$defs/placeId" }, "name": { "type": "string" }, "district": { "$ref": "#/$defs/districtId" },
+            "locationId": { "anyOf": [ { "$ref": "#/$defs/uuid" }, { "type": "null" } ], "description": "Location Creator UUID. null = unbound (dev mode binds it)." },
+            "description": { "type": "string" },
+            "arrivalRadiusM": { "type": "integer", "minimum": 10, "maximum": 300 },
+            "private": { "type": "boolean", "description": "true for the player's home / headquarters. Never exported." },
+            "daylightOnly": { "type": "boolean" },
+            "viewingNote": { "type": "string", "description": "Where to stand safely." },
+            "referenceImage": { "$ref": "#/$defs/worldAsset" },
+            "victorianImage": { "$ref": "#/$defs/worldAsset" },
+            "ambience": { "$ref": "#/$defs/worldAsset" }
+          } } },
+        "characters": { "type": "array", "items": { "type": "object", "required": ["id", "name", "role"], "additionalProperties": false,
+          "properties": {
+            "id": { "type": "string", "pattern": "^c\\.[a-z0-9-]{2,40}$" }, "name": { "type": "string" },
+            "role": { "enum": ["narrator", "commander", "rival", "ally", "townsperson"] },
+            "register": { "enum": ["literary", "educated", "military", "aristocratic", "mercantile", "working", "street"] },
+            "publicDescription": { "type": "string" },
+            "voice": { "type": "object", "additionalProperties": false,
+                       "properties": { "notes": { "type": "string" }, "ttsPitch": { "type": "number" }, "ttsRate": { "type": "number" } } },
+            "portrait": { "$ref": "#/$defs/worldAsset" },
+            "simulatedWalking": { "type": "object", "additionalProperties": false, "description": "Rivals only: how their fictional weekly distance is generated.",
+                                  "properties": { "mirrorPlayer": { "type": "boolean" }, "spreadPercent": { "type": "integer", "minimum": 0, "maximum": 50 } } }
+          } } },
+        "commendations": { "type": "array", "items": { "type": "object", "required": ["id", "name"], "additionalProperties": false,
+          "properties": { "id": { "$ref": "#/$defs/commendationId" }, "name": { "type": "string" }, "description": { "type": "string" } } } }
+      }
+    },
+
+    "cover": {
+      "type": "object",
+      "required": ["format", "formatVersion", "id", "version", "world", "title", "blurb", "estimatedMiles", "chapters", "placesUsed"],
+      "additionalProperties": false,
+      "properties": {
+        "format": { "const": "unquiet-mile-case" },
+        "formatVersion": { "const": 1 },
+        "id": { "$ref": "#/$defs/caseId" },
+        "version": { "type": "string" },
+        "world": { "type": "string", "pattern": "^world\\.[a-z0-9-]{2,40}$" },
+        "title": { "type": "string" },
+        "blurb": { "type": "string", "maxLength": 600, "description": "Player-facing teaser only. No solution, suspects' secrets or twists." },
+        "estimatedMiles": { "type": "number", "minimum": 0.5, "maximum": 60 },
+        "estimatedDays": { "type": "integer", "minimum": 1, "maximum": 30 },
+        "chapters": { "type": "integer", "minimum": 1, "maximum": 20 },
+        "placesUsed": { "type": "array", "items": { "$ref": "#/$defs/placeId" }, "uniqueItems": true,
+                        "description": "Every place the case may send the player, decoys included, in alphabetical order." },
+        "contentNotes": { "type": "array", "items": { "type": "string" } },
+        "requires": { "type": "array", "items": { "$ref": "#/$defs/caseId" } },
+        "enrichedBy": { "type": "array", "items": { "$ref": "#/$defs/caseId" } },
+        "minAppVersion": { "type": "string" },
+        "testCase": { "type": "boolean", "description": "true only for disposable test cases. Developer mode shows full text only for test cases." }
+      }
+    },
+
+    "case": {
+      "type": "object",
+      "required": ["id", "statements", "evidence", "chapters", "beats", "lines", "conclusion"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/caseId" },
+        "authorNotes": { "type": "string", "description": "Sealed. Free text for ChatGPT's own reference." },
+
+        "statements": { "type": "array", "items": { "type": "object", "required": ["id", "text", "truth"], "additionalProperties": false,
+          "properties": {
+            "id": { "$ref": "#/$defs/statementId" },
+            "text": { "$ref": "#/$defs/text" },
+            "truth": { "enum": ["true", "false", "undetermined"], "description": "Hidden. Never shown to the player." },
+            "anomaly": { "type": "boolean", "description": "An unreconciled detail. Shown in the Anomalies section once discovered." },
+            "label": { "type": "string", "description": "Sealed author note." }
+          } } },
+        "proofs": { "type": "array", "items": { "type": "object", "required": ["statement", "when"], "additionalProperties": false,
+          "properties": { "statement": { "$ref": "#/$defs/statementId" }, "when": { "$ref": "#/$defs/condition" } } } },
+
+        "characters": { "type": "array", "items": { "type": "object", "required": ["id"], "additionalProperties": false,
+          "properties": {
+            "id": { "$ref": "#/$defs/characterRef" },
+            "name": { "type": "string" },
+            "register": { "enum": ["literary", "educated", "military", "aristocratic", "mercantile", "working", "street"] },
+            "description": { "$ref": "#/$defs/text" },
+            "portrait": { "$ref": "#/$defs/caseAsset" },
+            "knowledge": { "type": "array", "items": { "type": "object", "required": ["statement", "stance"], "additionalProperties": false,
+              "properties": { "statement": { "$ref": "#/$defs/statementId" },
+                              "stance": { "enum": ["believes", "doubts", "denies", "unaware", "conceals"] },
+                              "shares": { "$ref": "#/$defs/condition" } } } }
+          } } },
+
+        "evidence": { "type": "array", "items": { "type": "object", "required": ["id", "name", "description"], "additionalProperties": false,
+          "properties": {
+            "id": { "$ref": "#/$defs/evidenceId" },
+            "name": { "type": "string" },
+            "description": { "$ref": "#/$defs/text" },
+            "image": { "$ref": "#/$defs/assetVariants" },
+            "model": { "$ref": "#/$defs/caseAsset" },
+            "examine": { "$ref": "#/$defs/text", "description": "Close-examination text in Detective Mode." },
+            "archival": { "type": "boolean", "description": "Copied to the permanent archive when the case closes." },
+            "interpretations": { "type": "array", "items": { "type": "object", "required": ["character", "line"], "additionalProperties": false,
+              "properties": { "character": { "$ref": "#/$defs/characterRef" }, "line": { "$ref": "#/$defs/lineId" }, "when": { "$ref": "#/$defs/condition" } } } }
+          } } },
+
+        "chapters": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["id", "title", "unlock"], "additionalProperties": false,
+          "properties": { "id": { "$ref": "#/$defs/chapterId" }, "title": { "type": "string" }, "unlock": { "$ref": "#/$defs/condition" } } } },
+
+        "beats": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["id", "chapter", "unlock"], "additionalProperties": false,
+          "properties": {
+            "id": { "$ref": "#/$defs/beatId" },
+            "chapter": { "$ref": "#/$defs/chapterId" },
+            "essential": { "type": "boolean" },
+            "unlock": { "$ref": "#/$defs/condition" },
+            "effects": { "$ref": "#/$defs/effects" },
+            "label": { "type": "string" }
+          } } },
+
+        "lines": { "type": "array", "items": { "type": "object", "required": ["id", "speaker", "kind", "text"], "additionalProperties": false,
+          "properties": {
+            "id": { "$ref": "#/$defs/lineId" },
+            "speaker": { "$ref": "#/$defs/characterRef" },
+            "kind": { "enum": ["walking", "monologue", "dialogue", "recap", "interpretation"] },
+            "channel": { "enum": ["story", "narrator", "rival", "commander", "optional"], "default": "story" },
+            "text": { "$ref": "#/$defs/text" },
+            "audio": { "$ref": "#/$defs/assetVariants" },
+            "notification": { "$ref": "#/$defs/notification" },
+            "when": { "$ref": "#/$defs/condition" }
+          } } },
+
+        "letters": { "type": "array", "items": { "type": "object", "required": ["id", "from", "body", "notification"], "additionalProperties": false,
+          "properties": {
+            "id": { "$ref": "#/$defs/letterId" },
+            "from": { "$ref": "#/$defs/characterRef" },
+            "subject": { "type": "string" },
+            "body": { "$ref": "#/$defs/text" },
+            "image": { "$ref": "#/$defs/assetVariants" },
+            "audio": { "$ref": "#/$defs/assetVariants" },
+            "channel": { "enum": ["story", "narrator", "rival", "commander", "optional"] },
+            "notification": { "$ref": "#/$defs/notification" },
+            "effects": { "$ref": "#/$defs/effects" }
+          } } },
+
+        "dialogues": { "type": "array", "items": { "type": "object", "required": ["id", "with", "start", "nodes", "autoResolve"], "additionalProperties": false,
+          "properties": {
+            "id": { "$ref": "#/$defs/dialogueId" },
+            "with": { "$ref": "#/$defs/characterRef" },
+            "start": { "$ref": "#/$defs/nodeId" },
+            "nodes": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["id", "line"], "additionalProperties": false,
+              "properties": {
+                "id": { "$ref": "#/$defs/nodeId" },
+                "line": { "$ref": "#/$defs/lineId" },
+                "effects": { "$ref": "#/$defs/effects" },
+                "next": { "$ref": "#/$defs/nodeId" },
+                "end": { "const": true },
+                "choices": { "type": "array", "items": { "type": "object", "required": ["text"], "additionalProperties": false,
+                  "properties": { "text": { "type": "string" }, "when": { "$ref": "#/$defs/condition" }, "effects": { "$ref": "#/$defs/effects" },
+                                  "next": { "$ref": "#/$defs/nodeId" }, "end": { "const": true } } } }
+              } } },
+            "autoResolve": { "type": "object", "required": ["recap", "effects"], "additionalProperties": false,
+              "description": "Expedition Mode: plays the recap line and applies these effects instead of the conversation.",
+              "properties": { "recap": { "$ref": "#/$defs/lineId" }, "effects": { "$ref": "#/$defs/effects" } } }
+          } } },
+
+        "puzzles": { "type": "array", "items": { "type": "object", "required": ["id", "type", "prompt", "answer", "onSolve", "autoResolve"], "additionalProperties": false,
+          "properties": {
+            "id": { "$ref": "#/$defs/puzzleId" },
+            "type": { "enum": ["cipher", "choice", "order", "text", "number"] },
+            "prompt": { "$ref": "#/$defs/text" },
+            "image": { "$ref": "#/$defs/caseAsset" },
+            "options": { "type": "array", "items": { "type": "string" } },
+            "answer": { "description": "Text, number, option index, or ordered list of option indexes.",
+                        "anyOf": [ { "type": "string" }, { "type": "number" }, { "type": "array", "items": { "type": "integer" } } ] },
+            "hints": { "type": "array", "items": { "type": "string" }, "maxItems": 3 },
+            "onSolve": { "$ref": "#/$defs/effects" },
+            "autoResolve": { "type": "object", "required": ["recap", "effects"], "additionalProperties": false,
+              "properties": { "recap": { "$ref": "#/$defs/lineId" }, "effects": { "$ref": "#/$defs/effects" } } }
+          } } },
+
+        "placeStates": { "type": "array", "items": { "type": "object", "required": ["id", "place", "when"], "additionalProperties": false,
+          "properties": {
+            "id": { "$ref": "#/$defs/placeStateId" },
+            "place": { "$ref": "#/$defs/placeId" },
+            "when": { "$ref": "#/$defs/condition" },
+            "priority": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "victorianImage": { "$ref": "#/$defs/assetVariants" },
+            "overlay": { "$ref": "#/$defs/caseAsset", "description": "Transparent PNG laid over the place's base Victorian image." },
+            "ambience": { "$ref": "#/$defs/anyAsset" },
+            "persist": { "type": "boolean", "description": "Keep this state in the world after the case closes." }
+          } } },
+
+        "encounters": { "type": "array", "items": { "type": "object", "required": ["id", "place", "when", "presentation"], "additionalProperties": false,
+          "properties": {
+            "id": { "$ref": "#/$defs/encounterId" },
+            "place": { "$ref": "#/$defs/placeId" },
+            "when": { "$ref": "#/$defs/condition" },
+            "essential": { "type": "boolean" },
+            "once": { "type": "boolean", "default": true },
+            "channel": { "enum": ["story", "optional"] },
+            "notification": { "$ref": "#/$defs/notification" },
+            "presentation": { "$ref": "#/$defs/presentation" },
+            "onComplete": { "$ref": "#/$defs/effects" },
+            "fallback": { "$ref": "#/$defs/presentation", "description": "Non-AR version shown when AR is unavailable or declined. Required if essential." },
+            "remote": { "type": "object", "required": ["when"], "additionalProperties": false,
+              "description": "How a player who cannot visit the place gets the same result. Required if essential.",
+              "properties": { "when": { "$ref": "#/$defs/condition" }, "line": { "$ref": "#/$defs/lineId" }, "letter": { "$ref": "#/$defs/letterId" } } }
+          } } },
+
+        "rivals": { "type": "array", "items": { "type": "object", "required": ["character", "stages"], "additionalProperties": false,
+          "properties": {
+            "character": { "$ref": "#/$defs/characterRef" },
+            "stages": { "type": "array", "items": { "type": "object", "required": ["id", "when", "backs"], "additionalProperties": false,
+              "properties": { "id": { "$ref": "#/$defs/rivalStageId" }, "when": { "$ref": "#/$defs/condition" },
+                              "backs": { "type": "array", "items": { "$ref": "#/$defs/statementId" } },
+                              "letter": { "$ref": "#/$defs/letterId" }, "line": { "$ref": "#/$defs/lineId" } } } }
+          } } },
+
+        "conclusion": { "type": "object", "required": ["available", "questions", "outcomes"], "additionalProperties": false,
+          "properties": {
+            "available": { "$ref": "#/$defs/condition" },
+            "intro": { "$ref": "#/$defs/lineId" },
+            "minimumCitations": { "type": "integer", "minimum": 0, "maximum": 10 },
+            "questions": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["id", "prompt", "answers"], "additionalProperties": false,
+              "properties": { "id": { "$ref": "#/$defs/questionId" }, "prompt": { "type": "string" },
+                              "answers": { "type": "array", "minItems": 2, "items": { "type": "object", "required": ["id", "text"], "additionalProperties": false,
+                                "properties": { "id": { "$ref": "#/$defs/answerId" }, "text": { "type": "string" },
+                                                "visibleWhen": { "$ref": "#/$defs/condition" }, "statement": { "$ref": "#/$defs/statementId" } } } } } } },
+            "outcomes": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["id", "match", "effects"], "additionalProperties": false,
+              "properties": { "id": { "$ref": "#/$defs/outcomeId" },
+                              "match": { "type": "object", "additionalProperties": { "type": "array", "items": { "$ref": "#/$defs/answerId" } },
+                                         "description": "questionId -> accepted answers. Empty object = catch-all; list the catch-all last." },
+                              "requireCited": { "type": "array", "items": { "$ref": "#/$defs/evidenceId" } },
+                              "effects": { "$ref": "#/$defs/effects" } } } },
+            "lingering": { "type": "array", "items": { "$ref": "#/$defs/statementId" }, "description": "Anomalies that stay open after the case closes." },
+            "epilogue": { "$ref": "#/$defs/lineId" }
+          } },
+
+        "foreshadow": { "type": "array", "items": { "type": "object", "required": ["id", "text", "hiddenUntil"], "additionalProperties": false,
+          "properties": { "id": { "$ref": "#/$defs/foreshadowId" }, "text": { "$ref": "#/$defs/text" }, "hiddenUntil": { "$ref": "#/$defs/condition" } } } },
+
+        "exports": { "type": "object", "additionalProperties": false,
+          "properties": {
+            "worldFlags": { "type": "array", "items": { "type": "object", "required": ["id", "when"], "additionalProperties": false,
+              "properties": { "id": { "$ref": "#/$defs/worldFlagId" }, "when": { "$ref": "#/$defs/condition" } } } },
+            "relationships": { "type": "boolean", "description": "true = relationship changes with recurring characters persist." }
+          } }
+      }
+    },
+
+    "presentation": {
+      "type": "object", "required": ["type"], "additionalProperties": false,
+      "properties": {
+        "type": { "enum": ["arObject", "apparition", "preparedScene", "compare", "audio", "letter", "scene"] },
+        "model": { "$ref": "#/$defs/caseAsset" },
+        "image": { "$ref": "#/$defs/assetVariants" },
+        "imageAfter": { "$ref": "#/$defs/assetVariants", "description": "compare: the second image." },
+        "placement": { "enum": ["ground", "surface", "wall", "rooftop", "geospatial", "inFront"] },
+        "lensOnly": { "type": "boolean", "description": "Visible only through the Lens camera." },
+        "durationSec": { "type": "number", "minimum": 0.5, "maximum": 30 },
+        "line": { "$ref": "#/$defs/lineId" },
+        "letter": { "$ref": "#/$defs/letterId" },
+        "markerRef": { "type": "string", "description": "Feature marker id from the Location Creator photo, for aiming." },
+        "hotspots": { "type": "array", "items": { "type": "object", "required": ["x", "y"], "additionalProperties": false,
+          "properties": { "x": { "type": "number", "minimum": 0, "maximum": 1 }, "y": { "type": "number", "minimum": 0, "maximum": 1 },
+                          "w": { "type": "number", "minimum": 0, "maximum": 1 }, "h": { "type": "number", "minimum": 0, "maximum": 1 },
+                          "animation": { "enum": ["none", "pulse", "flicker", "shimmer", "drift"] },
+                          "when": { "$ref": "#/$defs/condition" }, "effects": { "$ref": "#/$defs/effects" } } } }
+      }
+    }
+  }
+}
