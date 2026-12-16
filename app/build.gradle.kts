@@ -14,8 +14,8 @@ android {
         applicationId = "com.unquietmile.app"
         minSdk = 29
         targetSdk = 35
-        versionCode = 6
-        versionName = "0.4.0"
+        versionCode = 7
+        versionName = "0.5.0"
     }
 
     signingConfigs {
@@ -90,4 +90,5 @@ dependencies {
     implementation("androidx.exifinterface:exifinterface:1.3.7")
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("org.osmdroid:osmdroid-android:6.1.20")
+    implementation("com.google.ar:core:1.58.0")
 }
