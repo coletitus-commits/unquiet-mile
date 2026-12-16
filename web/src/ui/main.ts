@@ -14,6 +14,8 @@ import { h, svg, store, type Child } from "./dom";
 import { COMPARE_METHODS, LENS_INFO, compareWidget, lensPicker, optics, opticsControls, opticsStage, opticsStyle, playTransition, type CompareMethod } from "./optics";
 import { cond, weekMm } from "../engine/casework";
 import { viewCreator } from "./creator";
+import { viewVeilLab } from "./veillab";
+let vlConsumed: ActionResult | null = null;
 import { creatureLayer, keyedVideo, murmur, placementsOf, type Mood, type Placement } from "./creatures";
 import { DEFAULT_TUNING, SCORE_PARTS, TUNING_LIMITS, creatures, items, leagueCfg, myParts, offerings, owned, rivalParts, scoreOf, sigils, walkGoalMm, type ScorePart, rivalWeekMm, rivals, spells, tuning, weekKey, type CombatTuning } from "../engine/mechanics";
 import type { LensId } from "../engine";
@@ -193,8 +195,8 @@ function describe(e: GameEvent): string | null {
 
 // ------------------------------------------------------------------ routing
 
-type Route = "field" | "lab" | "map" | "scene" | "optics" | "kit" | "creator" | "journal" | "ledger" | "playtest" | "profile";
-const ROUTES: [Route, string][] = [["field", "Field view"], ["lab", "Lab"], ["map", "Map"], ["scene", "Scene"], ["optics", "Spectacles"], ["kit", "Field kit"], ["creator", "Creator"], ["journal", "Journal"], ["ledger", "Ledger"], ["playtest", "Playtest"], ["profile", "Profile"]];
+type Route = "field" | "veillab" | "lab" | "map" | "scene" | "optics" | "kit" | "creator" | "journal" | "ledger" | "playtest" | "profile";
+const ROUTES: [Route, string][] = [["field", "Field view"], ["lab", "Lab"], ["veillab", "Veil Lab"], ["map", "Map"], ["scene", "Scene"], ["optics", "Spectacles"], ["kit", "Field kit"], ["creator", "Creator"], ["journal", "Journal"], ["ledger", "Ledger"], ["playtest", "Playtest"], ["profile", "Profile"]];
 function route(): Route {
   const r = location.hash.replace(/^#\/?/, "") as Route;
   if (!r) return matchMedia("(max-width: 700px)").matches ? "field" : "lab";
@@ -221,6 +223,7 @@ const EXPERIMENTS: { n: number; name: string; status: "ready" | "planned"; where
   { n: 14, name: "Rival Detectives", status: "ready", where: "ledger", note: "Opt-in league of five fictional rivals with their own styles. Weekly score: walking 35 (capped at your own goal), investigation 30, puzzles 25, supernatural 10. They write when you pass them, or beat them at their specialty." },
   { n: 15, name: "Location Creator", status: "ready", where: "creator", note: "Developer tool: photos, Veil version, hotspots, creatures, dialogue and puzzles. Preview without visiting, export a package. Stays in your browser." },
   { n: 16, name: "Browser Companion", status: "ready", where: "playtest", note: "This page. Playtest tab has the command box, state and trace." },
+  { n: 19, name: "Veil Lab", status: "ready", where: "veillab", note: "The Veil as a second reality: a dark alley to search by lantern light, and a square where things change between realities. Six lenses that each reveal something different, and instruments you use in the scene." },
   { n: 18, name: "Field View (mobile)", status: "ready", where: "field", note: "Camera-first, full screen: brass Spectacles button, lens dial, journal and kit shortcuts, dialogue over the scene, safety check before anything opens. The camera here is a browser stand-in, not AR." },
   { n: 17, name: "Developer Controls", status: "ready", where: "playtest", note: "Spawn anomalies, reset one experiment, move, set the clock." },
 ];
@@ -1020,7 +1023,7 @@ function render() {
     if (pendingTransition) { playTransition(app.querySelector(".field-stage"), pendingTransition); pendingTransition = null; }
     return;
   }
-  const view = r === "lab" ? viewLab() : r === "map" ? viewMap() : r === "scene" ? viewScene() : r === "optics" ? viewOptics() : r === "kit" ? viewKit() : r === "creator" ? viewCreator({ rerender: render, pack }) : r === "journal" ? viewJournal() : r === "ledger" ? viewLedger() : r === "playtest" ? viewPlaytest() : viewProfile();
+  const view = r === "veillab" ? viewVeilLab({ act, ctx, rerender: render, lastEvents: () => { const res = lastResult; if (!res || vlConsumed === res) return []; vlConsumed = res; return res.events; } }) : r === "lab" ? viewLab() : r === "map" ? viewMap() : r === "scene" ? viewScene() : r === "optics" ? viewOptics() : r === "kit" ? viewKit() : r === "creator" ? viewCreator({ rerender: render, pack }) : r === "journal" ? viewJournal() : r === "ledger" ? viewLedger() : r === "playtest" ? viewPlaytest() : viewProfile();
   const busy = game.state.scene || game.state.dialogue || game.state.explore?.cs.pendingPuzzles.length || game.state.explore?.cs.pendingDialogues.length;
   app.replaceChildren(
     h("header", {},

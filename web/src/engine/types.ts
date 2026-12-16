@@ -210,6 +210,7 @@ export interface GameState {
   commitment?: { weeklyM: number; paidWeeks: string[] };
   league?: { on: boolean; letters: import("./mechanics").LeagueLetter[]; passed: string[] };
   weekTally?: import("./mechanics").WeekTally;
+  veilLab?: import("./veillab").VeilLabState;
   /** Set once any developer override is used; such saves are excluded from normal validation. */
   bypassUsed?: boolean;
   scene: SceneState | null;
@@ -260,11 +261,14 @@ export type Action =
   | { type: "CONFRONT"; move: import("./mechanics").Move }
   | { type: "COMMITMENT"; weeklyM: number | null }
   | { type: "LEAGUE"; on: boolean }
+  | { type: "VL_ENTER"; sceneId: string } | { type: "VL_LEAVE" } | { type: "VL_VEIL"; on: boolean } | { type: "VL_LENS"; lens: string }
+  | { type: "VL_LANTERN"; on: boolean } | { type: "VL_AIM"; x: number; y: number } | { type: "VL_INSPECT"; objectId: string }
+  | { type: "VL_USE"; instrument: string; objectId?: string }
   | { type: "DEV_SPAWN"; encounterId: string }
   | { type: "DEV_CREATURE"; creatureId: string }
   | { type: "DEV_GRANT"; itemId: string }
   | { type: "DEV_TUNE"; key: string; value: number | null }
-  | { type: "DEV_RESET"; experiment: "exploration" | "location" | "ledger" | "spectacles" | "gear" | "combat" | "commitment" | "league" | "case" };
+  | { type: "DEV_RESET"; experiment: "exploration" | "location" | "ledger" | "spectacles" | "gear" | "combat" | "commitment" | "league" | "case" | "veillab" };
 
 export interface ActionRequest {
   actionId?: string;

@@ -275,6 +275,7 @@ function creatureTurn(ctx: Ctx, f: FightState, c: Json, t: CombatTuning) {
 
 /** Moving ends a confrontation the same way retreating does: no penalty. */
 export function interruptOnMove(ctx: Ctx, reason: string) {
+  if (ctx.s.veilLab) { emit(ctx, { type: "VL_LEFT", scene: ctx.s.veilLab.scene, reason }); delete ctx.s.veilLab; }
   if (!ctx.s.fight) return;
   emit(ctx, { type: "CONFRONTATION_ENDED", creature: ctx.s.fight.creatureId, outcome: "interrupted", reason });
   delete ctx.s.fight;
@@ -388,6 +389,7 @@ export function tallyEvents(ctx: Ctx, actionType: string) {
     else if (e.type === "HOTSPOT_TAPPED" || e.type === "EVIDENCE_GRANTED" || e.type === "DIALOGUE_FINISHED") inv++;
     else if (e.type === "PUZZLE_SOLVED") puz++;
     else if (e.type === "CONFRONTATION_ENDED" && e.via === "rite") { puz++; sup++; }
+    else if (e.type === "VL_ACTIVATED") sup++;
     else if (e.type === "CONFRONTATION_ENDED" && (e.outcome === "banished" || e.outcome === "pacified")) sup++;
   }
   if (!(inv || puz || sup)) return;

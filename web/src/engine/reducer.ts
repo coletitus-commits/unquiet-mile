@@ -11,6 +11,7 @@ import { emit } from "./casework";
 import { isValidZone, secondsBetween } from "./time";
 import { metresToMm } from "./units";
 import { isSpontaneous, newExploreState } from "./exploration";
+import { vlAim, vlEnter, vlInspect, vlLantern, vlLeave, vlLens, vlUse, vlVeil } from "./veillab";
 import { afterDistance, buy, compass, confront, grant, interruptOnMove, resetMechanic, setCommitment, setLeague, setTuning, startFight } from "./mechanics";
 import { FUNCTIONAL_LENSES, GameError, LENSES, type Action, type Json, type Scope } from "./types";
 
@@ -547,6 +548,14 @@ function reduceInner(ctx: Ctx, a: Action) {
     case "CONFRONT": confront(ctx, a.move); return;
     case "COMMITMENT": setCommitment(ctx, a.weeklyM); return;
     case "LEAGUE": setLeague(ctx, a.on); return;
+    case "VL_ENTER": vlEnter(ctx, a.sceneId); return;
+    case "VL_LEAVE": vlLeave(ctx); return;
+    case "VL_VEIL": vlVeil(ctx, a.on); return;
+    case "VL_LENS": vlLens(ctx, a.lens); return;
+    case "VL_LANTERN": vlLantern(ctx, a.on); return;
+    case "VL_AIM": vlAim(ctx, a.x, a.y); return;
+    case "VL_INSPECT": vlInspect(ctx, a.objectId); return;
+    case "VL_USE": vlUse(ctx, a.instrument, a.objectId); return;
     case "DEV_GRANT": grant(ctx, a.itemId); return;
     case "DEV_TUNE": setTuning(ctx, a.key, a.value); return;
     case "DEV_RESET": {
@@ -579,6 +588,9 @@ function reduceInner(ctx: Ctx, a: Action) {
           break;
         case "gear": case "combat": case "commitment": case "league":
           resetMechanic(ctx, a.experiment);
+          break;
+        case "veillab":
+          delete s.veilLab;
           break;
         case "case":
           s.case = null;

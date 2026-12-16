@@ -46,6 +46,10 @@ export const COMMANDS: CommandHelp[] = [
   { usage: "confront <creatureId>", does: "Start a practice confrontation (needs a safe stop; always optional)" },
   { usage: "strike | defend | identify | banish | retreat", does: "Confrontation moves. Retreat is always free" },
   { usage: "cast <spellId>", does: "Cast a spell in a confrontation" },
+  { usage: "vl enter <sceneId> | vl leave", does: "Veil Lab: open a scene (needs a safe stop) or leave it" },
+  { usage: "vl veil on|off | vl lens <penumbral|spectral|cipher|residual|aetheric|chronoscopic>", does: "Veil Lab: lower or lift the Spectacles, change lens" },
+  { usage: "vl lantern on|off | vl aim <x> <y>", does: "Veil Lab: light the lantern, point it (0..1000 across and down the photo)" },
+  { usage: "vl inspect <objectId> | vl use <instrumentId> [objectId]", does: "Veil Lab: look closely, or use compass, fork, watch, magnifier, receiver, disruptor" },
   { usage: "observe", does: "Watch the creature for a turn and notice its next tell" },
   { usage: "rite <sigil> <sigil> ...", does: "Perform a banishing rite: sigils in order (puzzle banishment, any time)" },
   { usage: "soothe <offeringId>", does: "Try to calm the creature instead (nonviolent ending)" },
@@ -56,7 +60,7 @@ export const COMMANDS: CommandHelp[] = [
   { usage: "dev creature <creatureId>", does: "DEBUG: summon a creature (flags the save)" },
   { usage: "dev grant <itemId>|all", does: "DEBUG: unlock equipment (flags the save)" },
   { usage: "dev tune <key> <value>|reset", does: "DEBUG: change combat balance (flags the save)" },
-  { usage: "dev reset exploration|location|ledger|spectacles|gear|combat|commitment|league|case", does: "DEBUG: reset one experiment (flags the save)" },
+  { usage: "dev reset exploration|location|ledger|spectacles|gear|combat|commitment|league|veillab|case", does: "DEBUG: reset one experiment (flags the save)" },
 ];
 
 const ID = /^[a-z][a-z0-9-]*(\.[a-z0-9-]+)+$/;
@@ -177,6 +181,17 @@ function parseTokens(t: string[]): Parsed {
     case "strike": case "defend": case "identify": case "banish": case "retreat":
       arity(t, 1); return act({ type: "CONFRONT", move: { kind: t[0] } as { kind: "strike" } });
     case "cast": arity(t, 2); return act({ type: "CONFRONT", move: { kind: "cast", spell: id(a1, "spellId") } });
+    case "vl": {
+      const sub = a1;
+      if (sub === "enter") { arity(t, 3); return act({ type: "VL_ENTER", sceneId: id(a2, "sceneId") }); }
+      if (sub === "leave") { arity(t, 2); return act({ type: "VL_LEAVE" }); }
+      if (sub === "veil" || sub === "lantern") { arity(t, 3); if (a2 !== "on" && a2 !== "off") throw new GameError("E_BAD_ARGUMENT", "on|off"); return act(sub === "veil" ? { type: "VL_VEIL", on: a2 === "on" } : { type: "VL_LANTERN", on: a2 === "on" }); }
+      if (sub === "lens") { arity(t, 3); return act({ type: "VL_LENS", lens: String(a2) }); }
+      if (sub === "aim") { arity(t, 4); return act({ type: "VL_AIM", x: num(a2, "x"), y: num(t[3], "y") }); }
+      if (sub === "inspect") { arity(t, 3); return act({ type: "VL_INSPECT", objectId: id(a2, "objectId") }); }
+      if (sub === "use") { if (t.length !== 3 && t.length !== 4) throw new GameError("E_BAD_ARGUMENT", "vl use <instrumentId> [objectId]"); return act({ type: "VL_USE", instrument: id(a2, "instrumentId"), ...(t[3] ? { objectId: id(t[3], "objectId") } : {}) }); }
+      throw new GameError("E_BAD_ARGUMENT", "vl enter|leave|veil|lens|lantern|aim|inspect|use");
+    }
     case "observe": arity(t, 1); return act({ type: "CONFRONT", move: { kind: "observe" } });
     case "rite": if (t.length < 2) throw new GameError("E_BAD_ARGUMENT", "rite <sigil> ..."); return act({ type: "CONFRONT", move: { kind: "rite", order: t.slice(1) } });
     case "soothe": arity(t, 2); return act({ type: "CONFRONT", move: { kind: "soothe", offer: id(a1, "offeringId") } });
@@ -193,7 +208,7 @@ function parseTokens(t: string[]): Parsed {
       }
       if (a1 === "reset") {
         arity(t, 3);
-        if (!["exploration", "location", "ledger", "spectacles", "gear", "combat", "commitment", "league", "case"].includes(a2)) throw new GameError("E_BAD_ARGUMENT", "experiment");
+        if (!["exploration", "location", "ledger", "spectacles", "gear", "combat", "commitment", "league", "veillab", "case"].includes(a2)) throw new GameError("E_BAD_ARGUMENT", "experiment");
         return act({ type: "DEV_RESET", experiment: a2 as "case" });
       }
       throw new GameError("E_BAD_ARGUMENT", "dev spawn|creature|grant|tune|reset");

@@ -381,5 +381,406 @@
       "id": "of.question",
       "name": "Ask it a sincere question"
     }
-  ]
+  ],
+  "veilLab": {
+    "note": "Veil Lab experiments. Placeholder text and drawings only; not story content.",
+    "lanternRadius": 190,
+    "lenses": [
+      {
+        "id": "penumbral",
+        "name": "Penumbral",
+        "reveals": "The parallel world itself"
+      },
+      {
+        "id": "spectral",
+        "name": "Spectral",
+        "reveals": "Spirits and invisible inhabitants"
+      },
+      {
+        "id": "cipher",
+        "name": "Cipher",
+        "reveals": "Hidden writing, runes and symbols"
+      },
+      {
+        "id": "residual",
+        "name": "Residual",
+        "reveals": "Echoes of things that happened here"
+      },
+      {
+        "id": "aetheric",
+        "name": "Aetheric",
+        "reveals": "Supernatural energy and creature weaknesses"
+      },
+      {
+        "id": "chronoscopic",
+        "name": "Chronoscopic",
+        "reveals": "Some objects as they were in another period"
+      }
+    ],
+    "instruments": [
+      {
+        "id": "it.lantern",
+        "name": "Storm lantern",
+        "does": "Lights the dark Veil where you point it. Some things flee it, some come to it."
+      },
+      {
+        "id": "it.compass",
+        "name": "Aetheric compass",
+        "does": "Points toward the nearest disturbance you haven't seen yet."
+      },
+      {
+        "id": "it.fork",
+        "name": "Resonance fork",
+        "does": "Strike it near something that sings back, and that thing wakes."
+      },
+      {
+        "id": "it.watch",
+        "name": "Protective watch",
+        "does": "For a short while, hostile things keep their distance."
+      },
+      {
+        "id": "it.magnifier",
+        "name": "Occult magnifier",
+        "does": "Shows tiny details and inscriptions."
+      },
+      {
+        "id": "it.receiver",
+        "name": "Phonographic receiver",
+        "does": "Hears what's there but can't be seen, near where you point."
+      },
+      {
+        "id": "it.disruptor",
+        "name": "Aetheric disruptor",
+        "does": "Optional: pushes a creature back. No fighting needed."
+      }
+    ],
+    "scenes": [
+      {
+        "id": "vs.001",
+        "title": "Lantern test: the alley",
+        "image": "assets/img/0021.webp",
+        "veilImage": "assets/img/0031.webp",
+        "dark": true,
+        "veilSound": "drone",
+        "steps": [
+          "Look at the ordinary alley.",
+          "Lower the Spectacles. It goes unnaturally dark, and something makes a sound.",
+          "Light the lantern and move it around.",
+          "Find the writing on the left wall, then switch to the Cipher lens.",
+          "Something in the dark reacts to the light. Try the Aetheric lens on it.",
+          "Use what you've learned, or lift the Spectacles and go home."
+        ],
+        "objects": [
+          {
+            "id": "vo.101",
+            "name": "Bricked arch",
+            "x": 500,
+            "y": 510,
+            "size": 170,
+            "waking": {
+              "kind": "arch",
+              "text": "A bricked-up arch. The mortar is newer than the bricks."
+            },
+            "veil": {
+              "kind": "doorway",
+              "text": "In the Veil the arch is a door, shut, humming very faintly at one note."
+            },
+            "needs": "it.fork",
+            "useText": "You strike the fork. The door hums back in harmony and swings inward an inch. Something small is just inside."
+          },
+          {
+            "id": "vo.102",
+            "name": "Scratched marks",
+            "x": 170,
+            "y": 380,
+            "size": 110,
+            "waking": null,
+            "veil": {
+              "kind": "scratches",
+              "text": "Scratches on the bricks. They look deliberate, but you can't read them.",
+              "small": "Under the magnifier: tiny letters, 'in the old key'."
+            },
+            "lensText": {
+              "cipher": "Through the Cipher lens the scratches become words: STRIKE THE STONE THAT SINGS."
+            },
+            "lensKind": {
+              "cipher": "runes"
+            }
+          },
+          {
+            "id": "vo.103",
+            "name": "Eyes",
+            "x": 850,
+            "y": 430,
+            "size": 60,
+            "glow": true,
+            "light": "retreat",
+            "waking": null,
+            "veil": {
+              "kind": "eyes",
+              "text": "Two eyes, low down, not blinking."
+            }
+          },
+          {
+            "id": "vo.104",
+            "name": "Lantern moth",
+            "x": 280,
+            "y": 760,
+            "size": 150,
+            "light": "approach",
+            "creature": true,
+            "waking": null,
+            "veil": {
+              "kind": "moth",
+              "text": "A moth the size of a hat. It wants your lantern very badly."
+            },
+            "lensText": {
+              "aetheric": "Aetheric threads show its weakness: stillness. It loses interest in a light that stops moving."
+            },
+            "audio": "A dry fluttering, and a voice like paper: 'brighter, brighter, brighter'."
+          },
+          {
+            "id": "vo.105",
+            "name": "Street lamp",
+            "x": 880,
+            "y": 250,
+            "size": 200,
+            "inDark": "visible",
+            "waking": {
+              "kind": "lamp",
+              "text": "An electric lamp on a bracket. Dead."
+            },
+            "veil": {
+              "kind": "gaslamp",
+              "text": "A gas lamp, guttering green."
+            },
+            "lensText": {
+              "chronoscopic": "Through the Chronoscopic lens it's freshly painted, as in 1897, with a lamplighter's ladder against the wall."
+            }
+          },
+          {
+            "id": "vo.106",
+            "name": "Tin box",
+            "x": 500,
+            "y": 640,
+            "size": 70,
+            "hidden": true,
+            "revealedBy": [
+              "vo.101"
+            ],
+            "waking": null,
+            "veil": {
+              "kind": "box",
+              "text": "A cold tin box. Inside, a calling card with no name, only an address that isn't on any map.",
+              "small": "Stamped inside the lid: 'Property of nobody. Return at once.'"
+            }
+          },
+          {
+            "id": "vo.107",
+            "name": "Footprints",
+            "x": 560,
+            "y": 900,
+            "size": 160,
+            "lens": "residual",
+            "waking": null,
+            "veil": {
+              "kind": "footprints",
+              "text": "Echoes of footprints, walking in and never out."
+            }
+          },
+          {
+            "id": "vo.108",
+            "name": "Whisper",
+            "x": 700,
+            "y": 640,
+            "size": 60,
+            "waking": null,
+            "veil": {
+              "kind": "none"
+            },
+            "audio": "'...don't open the arch... unless you mean it...'"
+          },
+          {
+            "id": "vo.109",
+            "name": "Small grey figure",
+            "x": 140,
+            "y": 800,
+            "size": 170,
+            "lens": "spectral",
+            "waking": null,
+            "veil": {
+              "kind": "ghost",
+              "text": "A small grey figure counting cobbles. It loses count when you look, and glares."
+            }
+          }
+        ]
+      },
+      {
+        "id": "vs.002",
+        "title": "Paired realities: the square",
+        "image": "assets/img/0022.webp",
+        "veilImage": "assets/img/0032.webp",
+        "dark": false,
+        "steps": [
+          "Look around the ordinary square.",
+          "Lower the Spectacles and see what changed.",
+          "Lift them again to check you weren't imagining it.",
+          "Try every lens. Each shows something different.",
+          "Strike the fork near the tree, if you dare."
+        ],
+        "objects": [
+          {
+            "id": "vo.201",
+            "name": "Bench",
+            "x": 250,
+            "y": 720,
+            "size": 170,
+            "waking": {
+              "kind": "bench",
+              "text": "An empty bench."
+            },
+            "veil": {
+              "kind": "bench-reader",
+              "text": "Someone reading a newspaper dated tomorrow. They turn the page without looking up."
+            },
+            "lensText": {
+              "spectral": "Through the Spectral lens you can see their face. They look politely annoyed at being noticed."
+            }
+          },
+          {
+            "id": "vo.202",
+            "name": "Wall",
+            "x": 110,
+            "y": 430,
+            "size": 170,
+            "waking": {
+              "kind": "none"
+            },
+            "veil": {
+              "kind": "doorway",
+              "text": "A doorway in a wall that has no doorway. Light leaks round the edges."
+            }
+          },
+          {
+            "id": "vo.203",
+            "name": "Statue",
+            "x": 520,
+            "y": 620,
+            "size": 260,
+            "creature": true,
+            "waking": {
+              "kind": "statue",
+              "text": "A statue of a forgotten alderman."
+            },
+            "veil": {
+              "kind": "statue-alive",
+              "text": "The statue clears its throat. 'At last. Someone with manners, I hope.'"
+            },
+            "lensText": {
+              "aetheric": "It's held together by habit. Its weakness: being ignored for long enough."
+            },
+            "audio": "The statue is humming a hymn to itself, slightly flat."
+          },
+          {
+            "id": "vo.204",
+            "name": "Tree",
+            "x": 820,
+            "y": 560,
+            "size": 300,
+            "waking": {
+              "kind": "tree",
+              "text": "A plane tree."
+            },
+            "veil": {
+              "kind": "sleeper",
+              "text": "The tree is the antler of something enormous asleep under the square."
+            },
+            "needs": "it.fork",
+            "useText": "The fork's note makes the sleeper stir. One enormous eye opens under the paving, considers you, and closes again."
+          },
+          {
+            "id": "vo.205",
+            "name": "Footpath",
+            "x": 430,
+            "y": 900,
+            "size": 150,
+            "waking": {
+              "kind": "none"
+            },
+            "veil": {
+              "kind": "footprints",
+              "text": "Spectral footprints crossing the square toward the statue."
+            }
+          },
+          {
+            "id": "vo.206",
+            "name": "Puddle",
+            "x": 700,
+            "y": 860,
+            "size": 110,
+            "waking": {
+              "kind": "puddle",
+              "text": "A puddle."
+            },
+            "veil": {
+              "kind": "puddle-reflection",
+              "text": "The puddle reflects a lamp post that isn't there, and someone standing under it."
+            }
+          },
+          {
+            "id": "vo.207",
+            "name": "Cab",
+            "x": 300,
+            "y": 560,
+            "size": 170,
+            "lens": "residual",
+            "waking": null,
+            "veil": {
+              "kind": "cab",
+              "text": "An echo: a hansom cab crossing the square, a hundred and thirty years late."
+            }
+          },
+          {
+            "id": "vo.208",
+            "name": "Shop sign",
+            "x": 650,
+            "y": 400,
+            "size": 90,
+            "lens": "chronoscopic",
+            "waking": null,
+            "veil": {
+              "kind": "sign",
+              "text": "The shop sign as it was in 1897: 'CLOCKS MENDED. TIME NOT GUARANTEED.'"
+            }
+          },
+          {
+            "id": "vo.209",
+            "name": "Ley lines",
+            "x": 520,
+            "y": 800,
+            "size": 200,
+            "lens": "aetheric",
+            "waking": null,
+            "veil": {
+              "kind": "energy",
+              "text": "Lines of aetheric energy run under the paving and meet beneath the statue."
+            }
+          },
+          {
+            "id": "vo.210",
+            "name": "Carving",
+            "x": 250,
+            "y": 660,
+            "size": 60,
+            "lens": "cipher",
+            "waking": null,
+            "veil": {
+              "kind": "runes",
+              "text": "Carved into the backrest: 'IN MEMORY OF EVERYONE WHO SAT HERE AND NOTICED NOTHING.'"
+            }
+          }
+        ]
+      }
+    ]
+  }
 }

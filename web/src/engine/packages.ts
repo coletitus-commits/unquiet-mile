@@ -431,6 +431,23 @@ export function loadBundle(input: BundleInput, opts: LoadOptions = {}): Bundle {
         if (c?.rite !== undefined) arr(c.rite?.order).forEach((g: Json) => { if (!arr(sb.sigils).some((x: Json) => x?.id === g)) bad("E_MISSING_REF", `sandbox.creatures[${i}].rite`, g); });
         if (c?.tells !== undefined && !arr(c.tells).every((x: Json) => typeof x === "string")) bad("E_BAD_VALUE", `sandbox.creatures[${i}].tells`);
       });
+      {
+        const lenses = ["penumbral", "spectral", "cipher", "residual", "aetheric", "chronoscopic"];
+        const inst = arr(sb.veilLab?.instruments).map((x: Json) => x?.id);
+        arr(sb.veilLab?.scenes).forEach((sc: Json, i: number) => {
+          uniq(sc?.id, `sandbox.veilLab.scenes[${i}]`, /^vs\.[0-9]{3}$/);
+          const ids = new Set(arr(sc?.objects).map((o: Json) => o?.id));
+          arr(sc?.objects).forEach((o: Json, j: number) => {
+            const at = `sandbox.veilLab.scenes[${i}].objects[${j}]`;
+            uniq(o?.id, at, /^vo\.[0-9]{3}$/);
+            if (![o?.x, o?.y].every((n) => Number.isInteger(n) && n >= 0 && n <= 1000)) bad("E_BAD_VALUE", `${at}.x/y`);
+            if (o?.lens !== undefined && !lenses.includes(o.lens)) bad("E_BAD_VALUE", `${at}.lens`, o.lens);
+            if (o?.needs !== undefined && !inst.includes(o.needs)) bad("E_MISSING_REF", `${at}.needs`, o.needs);
+            arr(o?.revealedBy).forEach((r: Json) => { if (!ids.has(r)) bad("E_MISSING_REF", `${at}.revealedBy`, r); });
+            if (o?.light !== undefined && o.light !== "approach" && o.light !== "retreat") bad("E_BAD_VALUE", `${at}.light`, o.light);
+          });
+        });
+      }
       arr(sb.league?.rivals).forEach((r: Json, i: number) => { uniq(r?.id, `sandbox.league.rivals[${i}]`, /^rv\.[0-9]{3}$/); if (!(Number(r?.weeklyM) > 0)) bad("E_BAD_VALUE", `sandbox.league.rivals[${i}].weeklyM`); });
       sandbox = { json: sb, fingerprint: digest(sb), explorePackId: sb.explorationPack, spontaneous, bucketMm: Math.round(bucketM * 1000), cooldownS: Math.round(cooldownH * 3600) };
     }
