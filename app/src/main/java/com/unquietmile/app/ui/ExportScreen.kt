@@ -21,7 +21,9 @@ import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -68,9 +70,11 @@ fun ExportScreen(onBack: () -> Unit) {
     var working by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
     var exported by remember { mutableStateOf<File?>(null) }
+    var chosen by remember { mutableStateOf<Set<String>?>(null) }
+    var choosing by remember { mutableStateOf(false) }
 
     val privateCount = locations.count { it.isPrivate }
-    val shareable = if (includePrivate) locations.size else locations.size - privateCount
+    val shareable = locations.count { (includePrivate || !it.isPrivate) && (chosen == null || it.id in chosen!!) }
 
     val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri: Uri? ->
         val file = exported
@@ -134,6 +138,20 @@ fun ExportScreen(onBack: () -> Unit) {
                     ToggleRow("Include private locations ($privateCount)", "Off by default so your home is never shared by accident.", includePrivate) { includePrivate = it; exported = null }
                     ToggleRow("Include voice notes", null, includeVoice) { includeVoice = it; exported = null }
                     ToggleRow("Shrink photos for upload", "Max 2048 px. Turn off for a full-quality backup.", resize) { resize = it; exported = null }
+                    ToggleRow("Only some places", if (chosen == null) "Off: every place is included." else "${chosen!!.size} chosen", chosen != null) {
+                        chosen = if (it) emptySet() else null; choosing = it; exported = null
+                    }
+                    if (chosen != null) {
+                        TextButton(onClick = { choosing = !choosing }) { Text(if (choosing) "Hide list" else "Choose places…") }
+                        if (choosing) locations.forEach { l ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(checked = l.id in chosen!!, onCheckedChange = { on ->
+                                    chosen = if (on) chosen!! + l.id else chosen!! - l.id; exported = null
+                                })
+                                Text(l.realName + if (l.isPrivate) " (private)" else "")
+                            }
+                        }
+                    }
                 }
             }
 
@@ -144,7 +162,7 @@ fun ExportScreen(onBack: () -> Unit) {
                         working = true
                         status = "Building ZIP…"
                         runCatching {
-                            LocationArchive.export(context, repo, ExportOptions(includePrivate, includeVoice, resize))
+                            LocationArchive.export(context, repo, ExportOptions(includePrivate, includeVoice, resize, onlyIds = chosen))
                         }.onSuccess {
                             exported = it
                             status = "Ready: ${it.name} (${"%.1f".format(Locale.US, it.length() / 1_048_576.0)} MB)"

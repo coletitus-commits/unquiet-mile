@@ -33,6 +33,7 @@ data class Conventions(
     val featureMarkers: String = "Points of interest inside a photo. x and y run from 0 to 1 across the upright image, measured from the top-left corner",
     val timestamps: String = "ISO-8601, UTC",
     val photoKinds: String = "'reference' = real photograph, 'victorian' = transformed artwork",
+    val arTests: String = "AR Laboratory trials at the place. rating: works = stable and convincing, shaky = drifts or jitters, fails = unusable here",
 )
 
 @Serializable
@@ -63,6 +64,35 @@ data class LocationDto(
     val mapLink: String? = null,
     val photos: List<PhotoDto> = emptyList(),
     val voiceNotes: List<VoiceNoteDto> = emptyList(),
+    /** AR Laboratory trials run at this place. */
+    val arTests: List<ArTestDto> = emptyList(),
+    /** Imported audio linked to this place (descriptions only; the sound files are in full backups). */
+    val audioCues: List<AudioCueDto> = emptyList(),
+)
+
+@Serializable
+data class ArTestDto(
+    val id: String,
+    val experiment: String,
+    val experimentName: String = "",
+    /** works, shaky or fails */
+    val rating: String,
+    val notes: String = "",
+    val testedAt: String? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val gpsAccuracyM: Float? = null,
+    val cameraHeadingDeg: Float? = null,
+    val cameraElevationDeg: Float? = null,
+)
+
+@Serializable
+data class AudioCueDto(
+    val title: String,
+    val kind: String,
+    val trigger: String,
+    val radiusM: Int? = null,
+    val arExperiment: String? = null,
 )
 
 @Serializable

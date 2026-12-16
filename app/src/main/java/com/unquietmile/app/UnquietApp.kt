@@ -14,6 +14,11 @@ class UnquietApp : Application() {
     lateinit var prefs: Prefs
         private set
     val cases: com.unquietmile.app.story.CaseManager by lazy { com.unquietmile.app.story.CaseManager(this) }
+    val sandbox: com.unquietmile.app.sandbox.Sandbox by lazy { com.unquietmile.app.sandbox.Sandbox(this) }
+    val lens: com.unquietmile.app.lens.LensStore by lazy { com.unquietmile.app.lens.LensStore(this) }
+    val audio: com.unquietmile.app.audio.AudioDirector by lazy {
+        com.unquietmile.app.audio.AudioDirector(this, repository, database.labDao())
+    }
 
     override fun onCreate() {
         super.onCreate()

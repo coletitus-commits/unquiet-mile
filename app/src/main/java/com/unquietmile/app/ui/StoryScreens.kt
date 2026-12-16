@@ -179,7 +179,8 @@ fun EncounterScreen(id: String, remote: Boolean, onBack: () -> Unit, onLens: (St
     val cm = rememberCases()
     val scope = rememberCoroutineScope()
     val en = e.case.encountersById[id] ?: return BackOut(onBack)
-    val done = id in e.state.encounters
+    val repeatable = (en["once"] as? kotlinx.serialization.json.JsonPrimitive)?.content == "false"
+    val done = id in e.state.encounters && !repeatable
     var finished by remember { mutableStateOf(done) }
 
     StoryScaffold(e.placeName(en.s("place") ?: ""), onBack) {
@@ -246,8 +247,31 @@ fun Presentation(e: CaseEngine, encounterId: String, p: JsonObject, onComplete: 
             val hotspots = p.a("hotspots").objs()
             val img = e.asset(p["image"])?.let { cm.assetFile(e, it) }
             val tapped = remember { mutableStateListOf<Int>() }
+            val optics = com.unquietmile.app.ui.sandbox.LocalOptics.current
+            val toastCtx = androidx.compose.ui.platform.LocalContext.current
+            if (optics != null) com.unquietmile.app.ui.sandbox.SpectaclesBar(com.unquietmile.app.ui.sandbox.rememberSandbox()) { msg ->
+                android.widget.Toast.makeText(toastCtx, msg, android.widget.Toast.LENGTH_LONG).show()
+            }
             Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(RoundedCornerShape(8.dp)).background(Color.Black)) {
-                AsyncImage(model = img, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                if (optics == null) {
+                    AsyncImage(model = img, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                } else {
+                    // Mechanics Sandbox: the Veil's darker counterpart, revealed with the chosen transition.
+                    val veilImg = e.asset(p["veilImage"])?.let { cm.assetFile(e, it) }
+                    val lensId by com.unquietmile.app.ui.sandbox.rememberSandbox().lens.collectAsStateWithLifecycle()
+                    val progress = com.unquietmile.app.ui.sandbox.veilProgress(com.unquietmile.app.ui.sandbox.rememberSandbox(), optics)
+                    com.unquietmile.app.ui.sandbox.VeilStack(progress, optics.transition, Modifier.fillMaxSize(),
+                        ordinary = { AsyncImage(model = img, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) },
+                        veil = {
+                            AsyncImage(
+                                model = veilImg ?: img, contentDescription = null, contentScale = ContentScale.Crop,
+                                colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(com.unquietmile.app.ui.sandbox.Optics.matrix(lensId)),
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        },
+                    )
+                    if (optics.goggles) com.unquietmile.app.ui.sandbox.GogglesFrame(progress, optics.darkness)
+                }
                 BoxWithConstraints(Modifier.fillMaxSize()) {
                     hotspots.forEachIndexed { i, h ->
                         if (h["when"] != null && !e.cond(h["when"])) return@forEachIndexed

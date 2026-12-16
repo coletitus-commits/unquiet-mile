@@ -14,8 +14,7 @@ import java.util.zip.ZipInputStream
  * Installs world packs (.umworld) and sealed case packages (.umcase) into the app's private storage.
  * Sealed content is never shown anywhere except through the story engine.
  */
-class PackageStore(context: Context) {
-    private val root = File(context.filesDir, "packages")
+class PackageStore(context: Context, private val root: File = File(context.filesDir, "packages")) {
     private val worlds = File(root, "worlds")
     private val cases = File(root, "cases")
     private val json = Json { ignoreUnknownKeys = true }
@@ -57,6 +56,11 @@ class PackageStore(context: Context) {
             return Installed("world", id, world.s("title") ?: id)
         }
         error("This file isn't a world pack or a case package.")
+    }
+
+    /** Installs an unsealed test pack (used only for bundled sandbox content). */
+    fun installUnsealed(kind: String, id: String, files: Map<String, ByteArray>) {
+        write(if (kind == "world") worldDir(id) else caseDir(id), files)
     }
 
     fun uninstallCase(id: String) { caseDir(id).deleteRecursively() }

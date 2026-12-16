@@ -7,6 +7,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Science
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -26,6 +27,7 @@ private val tabs = listOf(
     Tab("Expedition", Icons.Filled.DirectionsWalk),
     Tab("Casebook", Icons.Filled.AutoStories),
     Tab("Survey", Icons.Filled.Place),
+    Tab("Workshop", Icons.Filled.Science),
 )
 
 /** Top level: walking, the story, and the Location Creator. */
@@ -34,6 +36,7 @@ fun HomeScreen(
     onSettings: () -> Unit,
     casebook: @Composable () -> Unit,
     survey: @Composable () -> Unit,
+    workshop: @Composable () -> Unit,
 ) {
     var selected by rememberSaveable { mutableIntStateOf(0) }
     Scaffold(
@@ -54,7 +57,8 @@ fun HomeScreen(
             when (selected) {
                 0 -> ExpeditionScreen(onSettings = onSettings)
                 1 -> casebook()
-                else -> survey()
+                2 -> survey()
+                else -> workshop()
             }
         }
     }

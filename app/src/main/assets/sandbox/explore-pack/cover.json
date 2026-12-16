@@ -1,0 +1,14 @@
+{
+  "format": "unquiet-mile-case",
+  "formatVersion": 1,
+  "kind": "exploration",
+  "id": "case.sandbox-explore",
+  "version": "0.1.0",
+  "world": "world.sandbox",
+  "title": "Sandbox exploration pack",
+  "blurb": "Test encounters for free exploration. No story, no mystery, nothing canon.",
+  "estimatedMiles": 0,
+  "chapters": 1,
+  "placesUsed": ["pl.sb-plaza", "pl.sb-footpath", "pl.sb-overlook", "pl.sb-archive", "pl.sb-yard", "pl.sb-wayside"],
+  "testCase": true
+}

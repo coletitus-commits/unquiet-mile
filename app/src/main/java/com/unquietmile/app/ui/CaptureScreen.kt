@@ -80,7 +80,7 @@ import kotlin.math.roundToInt
  * registers a new location at the averaged GPS position. Otherwise photos are added to that location.
  */
 @Composable
-fun CaptureScreen(existingLocationId: String?, onFinished: (String?) -> Unit) {
+fun CaptureScreen(existingLocationId: String?, onFinished: (String?) -> Unit, ghostPhotoId: String? = null) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val repo = rememberRepository()
@@ -234,6 +234,10 @@ fun CaptureScreen(existingLocationId: String?, onFinished: (String?) -> Unit) {
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
+        if (ghostPhotoId != null) {
+            val ghost by remember(ghostPhotoId) { repo.photo(ghostPhotoId) }.collectAsStateWithLifecycle(initialValue = null)
+            ghost?.let { g -> AlignmentGuide(repo.mediaFile(g.fileName), g, orientation, live) }
+        }
         Box(Modifier.fillMaxSize().alpha(flash.value).background(Color.White))
 
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {

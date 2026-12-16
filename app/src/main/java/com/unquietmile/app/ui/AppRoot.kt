@@ -110,9 +110,62 @@ fun AppRoot() {
                         onExport = { nav.navigate("export") },
                     )
                 },
+                workshop = {
+                    WorkshopScreen(
+                        onSandbox = { nav.navigate("sb") },
+                        onLens = { nav.navigate("lab/lens") },
+                        onAr = { nav.navigate("lab/ar") },
+                        onArtwork = { nav.navigate("lab/artwork") },
+                        onAudio = { nav.navigate("lab/audio") },
+                        onBackup = { nav.navigate("lab/backup") },
+                    )
+                },
             )
         }
         composable("settings") { SettingsScreen(onBack = back) }
+        // ---- Mechanics Sandbox: a separate test engine, never the real case.
+        val sbNav = com.unquietmile.app.ui.sandbox.SandboxNav(go = { nav.navigate(it) }, back = back)
+        fun sbRoute(route: String, content: @Composable (androidx.navigation.NavBackStackEntry) -> Unit) =
+            composable(route) { entry -> com.unquietmile.app.ui.sandbox.SandboxScope { content(entry) } }
+        sbRoute("sb") { com.unquietmile.app.ui.sandbox.SandboxHubScreen(sbNav) }
+        sbRoute("sb/explore") { com.unquietmile.app.ui.sandbox.SandboxExploreScreen(sbNav) }
+        sbRoute("sb/spectacles") { com.unquietmile.app.ui.sandbox.SandboxSpectaclesScreen(sbNav) }
+        sbRoute("sb/transform") { com.unquietmile.app.ui.sandbox.SandboxTransformScreen(sbNav) }
+        sbRoute("sb/creatures") { com.unquietmile.app.ui.sandbox.SandboxCreaturesScreen(sbNav) }
+        sbRoute("sb/kit") { com.unquietmile.app.ui.sandbox.SandboxKitScreen(sbNav) }
+        sbRoute("sb/ledger") { com.unquietmile.app.ui.sandbox.SandboxLedgerScreen(sbNav) }
+        sbRoute("sb/journal") { com.unquietmile.app.ui.sandbox.SandboxJournalScreen(sbNav) }
+        sbRoute("sb/map") { com.unquietmile.app.ui.sandbox.SandboxMapScreen(sbNav) }
+        sbRoute("sb/dev") { com.unquietmile.app.ui.sandbox.SandboxDevScreen(sbNav) }
+        sbRoute("sb/places") { CasePlacesScreen(back) }
+        sbRoute("sb/encounter/{id}") { EncounterScreen(it.arguments?.getString("id") ?: "", remote = false, onBack = back, onLens = { nav.navigate("sb/spectacles") }) }
+        sbRoute("sb/dialogue/{id}") { DialogueScreen(it.arguments?.getString("id") ?: "", back) }
+        sbRoute("sb/puzzle/{id}") { PuzzleScreen(it.arguments?.getString("id") ?: "", back) }
+        sbRoute("sb/letter/{id}") { LetterScreen(it.arguments?.getString("id") ?: "", back) }
+        composable("lab/lens") { LabLensScreen(back) }
+        composable(
+            "lab/ar?locationId={locationId}",
+            arguments = listOf(navArgument("locationId") { type = NavType.StringType; nullable = true; defaultValue = null }),
+        ) {
+            ArLabScreen(it.arguments?.getString("locationId"), back) { loc, x ->
+                nav.navigate("lab/ar/run/$x" + (loc?.let { l -> "?locationId=$l" } ?: ""))
+            }
+        }
+        composable(
+            "lab/ar/run/{experiment}?locationId={locationId}",
+            arguments = listOf(navArgument("locationId") { type = NavType.StringType; nullable = true; defaultValue = null }),
+        ) { ArExperimentScreen(it.arguments?.getString("locationId"), it.arguments?.getString("experiment") ?: "", back) }
+        composable("lab/artwork") { ArtworkListScreen(back) { id -> nav.navigate("lab/artwork/$id") } }
+        composable("lab/artwork/{id}") { entry ->
+            val id = entry.arguments?.getString("id") ?: return@composable
+            ArtworkViewerScreen(
+                id, back,
+                onAlign = { photoId -> nav.navigate("capture?locationId=$id&ghost=$photoId") },
+                onLive = { nav.navigate("lab/ar/run/${com.unquietmile.app.lab.ArExperiments.TRANSITION}?locationId=$id") },
+            )
+        }
+        composable("lab/audio") { AudioBenchScreen(back) }
+        composable("lab/backup") { BackupScreen(back) }
         composable("case/letter/{id}") { LetterScreen(it.arguments?.getString("id") ?: "", back) }
         composable(
             "case/encounter/{id}?remote={remote}",
@@ -137,11 +190,15 @@ fun AppRoot() {
             arguments = listOf(navArgument("encounter") { type = NavType.StringType; nullable = true; defaultValue = null }),
         ) { LensScreen(it.arguments?.getString("encounter"), back) }
         composable(
-            "capture?locationId={locationId}",
-            arguments = listOf(navArgument("locationId") { type = NavType.StringType; nullable = true; defaultValue = null }),
+            "capture?locationId={locationId}&ghost={ghost}",
+            arguments = listOf(
+                navArgument("locationId") { type = NavType.StringType; nullable = true; defaultValue = null },
+                navArgument("ghost") { type = NavType.StringType; nullable = true; defaultValue = null },
+            ),
         ) { entry ->
             val existing = entry.arguments?.getString("locationId")
             CaptureScreen(
+                ghostPhotoId = entry.arguments?.getString("ghost"),
                 existingLocationId = existing,
                 onFinished = { id ->
                     if (existing != null || id == null) {
@@ -159,6 +216,9 @@ fun AppRoot() {
                 onBack = { nav.popBackStack() },
                 onAddPhotos = { nav.navigate("capture?locationId=$id") },
                 onOpenPhoto = { nav.navigate("photo/$it") },
+                onArtwork = { nav.navigate("lab/artwork/$id") },
+                onArLab = { nav.navigate("lab/ar?locationId=$id") },
+                onAlign = { photoId -> nav.navigate("capture?locationId=$id&ghost=$photoId") },
             )
         }
         composable("photo/{id}") { entry ->

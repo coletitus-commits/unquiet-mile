@@ -24,6 +24,10 @@ data class EngineEnv(
     val daylight: Boolean = true,
     val investigatorName: String = "Investigator",
     val investigatorAddress: String = "",
+    /** Penumbral Spectacles lowered (Mechanics Sandbox). */
+    val veil: Boolean = false,
+    /** Current Spectacles lens id. */
+    val lens: String = "observer",
 )
 
 sealed interface StoryEvent {
@@ -138,6 +142,8 @@ class CaseEngine(val case: CaseDef, val world: WorldDef, val state: CaseState, v
                 val n = (state.relationships[ch] ?: 0) + (progress.relationships[ch] ?: 0)
                 n >= (vo?.i("atLeast") ?: Int.MIN_VALUE) && n <= (vo?.i("atMost") ?: Int.MAX_VALUE)
             }
+            "veil" -> ((v as? JsonPrimitive)?.booleanOrNull ?: true) == env.veil
+            "lens" -> env.veil && v.prim() == env.lens
             "daylight" -> ((v as? JsonPrimitive)?.booleanOrNull ?: true) == env.daylight
             "chance" -> {
                 val p = (v as? JsonPrimitive)?.doubleOrNull ?: 0.0
@@ -309,13 +315,18 @@ class CaseEngine(val case: CaseDef, val world: WorldDef, val state: CaseState, v
 
     fun completeEncounter(id: String, remote: Boolean) {
         val en = case.encountersById[id] ?: return
+        val repeat = id in state.encounters
         state.encounters += id
+        state.completions[id] = (state.completions[id] ?: 0) + 1
+        state.lastCompleted[id] = env.now
         if (remote) {
             en.o("remote")?.let { r -> r.s("line")?.let { playLine(it) }; r.s("letter")?.let { sendLetter(it) } }
         } else {
             (en.o("presentation")?.s("line"))?.let { playLine(it) }
         }
-        apply(en["onComplete"])
+        // A repeatable encounter never pays currency twice.
+        val effects = en["onComplete"]
+        apply(if (repeat && effects is JsonArray) JsonArray(effects.filter { it.single()?.first != "currency" }) else effects)
         tick()
     }
 

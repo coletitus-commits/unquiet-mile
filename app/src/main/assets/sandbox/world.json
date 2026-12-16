@@ -1,0 +1,31 @@
+{
+  "format": "unquiet-mile-world",
+  "formatVersion": 1,
+  "id": "world.sandbox",
+  "version": "0.1.0",
+  "title": "Mechanics Sandbox (test-only world, not canon)",
+  "town": {
+    "name": "The Sandbox",
+    "year": 1897,
+    "summary": "A fictional laboratory chart for trying mechanics. No story, no mystery, no real places.",
+    "mapStyle": "antique-survey"
+  },
+  "districts": [
+    { "id": "d.sb-commons", "name": "The Commons", "mood": "inviting", "description": "Where experiments are allowed to misbehave." },
+    { "id": "d.sb-margins", "name": "The Margins", "mood": "uneasy", "description": "The edge of the chart, where the ink gets thin." }
+  ],
+  "places": [
+    { "id": "pl.sb-rooms", "name": "Your Rooms", "district": "d.sb-commons", "locationId": null, "private": true, "description": "Sandbox home. Never exported." },
+    { "id": "pl.sb-plaza", "name": "Lamplighter's Plaza", "district": "d.sb-commons", "locationId": null, "arrivalRadiusM": 40, "viewingNote": "Stand by the test bench." },
+    { "id": "pl.sb-footpath", "name": "Willow Footpath", "district": "d.sb-commons", "locationId": null, "arrivalRadiusM": 40, "viewingNote": "Stay on the path." },
+    { "id": "pl.sb-overlook", "name": "Bridge Overlook", "district": "d.sb-margins", "locationId": null, "arrivalRadiusM": 40, "daylightOnly": true, "viewingNote": "Footpath side only." },
+    { "id": "pl.sb-archive", "name": "Archive Steps", "district": "d.sb-margins", "locationId": null, "arrivalRadiusM": 40, "viewingNote": "At the foot of the steps." },
+    { "id": "pl.sb-yard", "name": "Sealed Yard", "district": "d.sb-margins", "locationId": null, "arrivalRadiusM": 40, "viewingNote": "Not open to the public. Use the alternative." },
+    { "id": "pl.sb-wayside", "name": "Wherever You Are", "district": "d.sb-commons", "locationId": null, "description": "Anchor for anomalies that surface wherever you stop." }
+  ],
+  "characters": [
+    { "id": "c.narrator", "name": "The Lab Narrator", "role": "narrator", "register": "literary", "publicDescription": "Placeholder narrator for the sandbox." },
+    { "id": "c.commander", "name": "The Lab Steward", "role": "commander", "register": "military", "publicDescription": "Placeholder steward who signs sandbox letters." },
+    { "id": "c.rival", "name": "A Placeholder Rival", "role": "rival", "register": "aristocratic", "publicDescription": "Simulated fiction." }
+  ]
+}

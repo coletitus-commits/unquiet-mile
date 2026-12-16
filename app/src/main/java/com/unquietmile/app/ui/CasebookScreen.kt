@@ -78,10 +78,13 @@ class CaseNav(
     val settings: () -> Unit,
 )
 
+/** Set by the Mechanics Sandbox so the shared story screens run its separate test engine. */
+val LocalCaseManager = androidx.compose.runtime.staticCompositionLocalOf<CaseManager?> { null }
+
 @Composable
 fun rememberCases(): CaseManager {
     val context = LocalContext.current
-    return remember { (context.applicationContext as UnquietApp).cases }
+    return LocalCaseManager.current ?: (context.applicationContext as UnquietApp).cases
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

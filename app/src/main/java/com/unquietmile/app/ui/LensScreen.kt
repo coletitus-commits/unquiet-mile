@@ -16,6 +16,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -65,7 +67,10 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import com.unquietmile.app.lens.LensCameraLayer
+import com.unquietmile.app.lens.rememberCameraPreview
 import com.unquietmile.app.data.SurveyRepository
 import com.unquietmile.app.sensors.OrientationReading
 import com.unquietmile.app.sensors.OrientationTracker
@@ -77,44 +82,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.random.Random
-
-/** The Cartographer's Lens: the camera seen through a Victorian treatment. */
-enum class LensTone(val label: String) { SEPIA("Sepia"), CHARCOAL("Charcoal"), MOONLIT("Moonlit"), NONE("Plain") }
-
-private fun lensMatrix(tone: LensTone, contrast: Float): ColorMatrix {
-    val m = ColorMatrix()
-    when (tone) {
-        LensTone.SEPIA -> {
-            m.setSaturation(0f)
-            m.postConcat(ColorMatrix(floatArrayOf(
-                1.07f, 0f, 0f, 0f, 10f,
-                0f, 0.94f, 0f, 0f, 0f,
-                0f, 0f, 0.74f, 0f, -10f,
-                0f, 0f, 0f, 1f, 0f,
-            )))
-        }
-        LensTone.CHARCOAL -> m.setSaturation(0f)
-        LensTone.MOONLIT -> {
-            m.setSaturation(0.15f)
-            m.postConcat(ColorMatrix(floatArrayOf(
-                0.8f, 0f, 0f, 0f, -10f,
-                0f, 0.9f, 0f, 0f, 0f,
-                0f, 0f, 1.15f, 0f, 12f,
-                0f, 0f, 0f, 1f, 0f,
-            )))
-        }
-        LensTone.NONE -> {}
-    }
-    val c = contrast
-    val t = 128f * (1f - c) - 20f * (c - 1f)
-    m.postConcat(ColorMatrix(floatArrayOf(
-        c, 0f, 0f, 0f, t,
-        0f, c, 0f, 0f, t,
-        0f, 0f, c, 0f, t,
-        0f, 0f, 0f, 1f, 0f,
-    )))
-    return m
-}
 
 private fun angleDiff(a: Float, b: Float): Float = ((a - b + 540f) % 360f) - 180f
 
@@ -130,8 +97,9 @@ fun LensScreen(encounterId: String?, onBack: () -> Unit) {
     val pres = en?.o("presentation")
     val kind = pres?.s("type")
 
-    var tone by remember { mutableStateOf(LensTone.SEPIA) }
-    var contrast by remember { mutableFloatStateOf(1.25f) }
+    val lensStore = rememberLensStore()
+    val lensSettings by lensStore.current.collectAsStateWithLifecycle()
+    val lensName by lensStore.currentName.collectAsStateWithLifecycle()
     var orientation by remember { mutableStateOf<OrientationReading?>(null) }
     var found by remember { mutableStateOf(encounterId != null && e?.state?.encounters?.contains(encounterId) == true) }
     var revealedLine by remember { mutableStateOf<String?>(null) }
@@ -162,30 +130,7 @@ fun LensScreen(encounterId: String?, onBack: () -> Unit) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) { tracker.readings().collect { orientation = it } }
     }
 
-    val previewView = remember {
-        PreviewView(context).apply {
-            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
-            scaleType = PreviewView.ScaleType.FILL_CENTER
-        }
-    }
-    LaunchedEffect(tone, contrast) {
-        val paint = Paint().apply { colorFilter = ColorMatrixColorFilter(lensMatrix(tone, contrast)) }
-        previewView.setLayerType(View.LAYER_TYPE_HARDWARE, paint)
-    }
-    DisposableEffect(lifecycleOwner) {
-        val future = ProcessCameraProvider.getInstance(context)
-        var provider: ProcessCameraProvider? = null
-        future.addListener({
-            runCatching {
-                val p = future.get(); provider = p
-                val preview = Preview.Builder().build()
-                preview.setSurfaceProvider(previewView.surfaceProvider)
-                p.unbindAll()
-                p.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview)
-            }
-        }, ContextCompat.getMainExecutor(context))
-        onDispose { provider?.unbindAll() }
-    }
+    val previewView = rememberCameraPreview()
 
     fun complete() {
         val id = encounterId ?: return
@@ -201,8 +146,7 @@ fun LensScreen(encounterId: String?, onBack: () -> Unit) {
     var apparitionAlpha by remember { mutableFloatStateOf(0f) }
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
-        LensGrain()
+        LensCameraLayer(previewView, lensSettings)
 
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val density = LocalDensity.current
@@ -283,37 +227,15 @@ fun LensScreen(encounterId: String?, onBack: () -> Unit) {
                     Button(onClick = onBack) { Text("Recorded. Return") }
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                LensTone.entries.forEach { tn ->
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                lensStore.all().forEach { p ->
                     FilterChip(
-                        selected = tone == tn, onClick = { tone = tn }, label = { Text(tn.label) },
+                        selected = lensName == p.name, onClick = { lensStore.setCurrent(p.settings, p.name) }, label = { Text(p.name) },
                         colors = FilterChipDefaults.filterChipColors(containerColor = Color.Black.copy(alpha = 0.4f), labelColor = Color.White),
                     )
                 }
             }
-            Slider(value = contrast, onValueChange = { contrast = it }, valueRange = 0.8f..1.8f, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         }
-    }
-}
-
-/** Vignette and film grain laid over the camera. */
-@Composable
-private fun LensGrain() {
-    val tick by produceState(0) { while (true) { value++; delay(90) } }
-    Canvas(Modifier.fillMaxSize()) {
-        val seed = tick
-        val rnd = Random(seed)
-        repeat(260) {
-            val x = rnd.nextFloat() * size.width
-            val y = rnd.nextFloat() * size.height
-            drawCircle(Color.White.copy(alpha = rnd.nextFloat() * 0.08f), radius = 1.2f, center = Offset(x, y))
-        }
-        drawRect(
-            Brush.radialGradient(
-                colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.75f)),
-                center = center, radius = size.maxDimension * 0.62f,
-            )
-        )
     }
 }
 

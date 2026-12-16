@@ -31,6 +31,29 @@ and turn on "Include private locations" > Create ZIP > Save to phone). Uninstall
   of exports unless you switch them on.
 - If the compass readout says it needs calibrating, wave the phone in a figure 8 for a few seconds.
 
+## The Workshop (new in 0.3.0)
+
+The fourth tab at the bottom. Nothing in it touches the story; everything is placeholder.
+
+- **Cartographer's Lens**: pick a look (Gothic Noir, Victorian Sepia, Cold Desaturated, Warm Gaslight, Fog Bound,
+  Unmodified). The sliders icon (top right) adjusts colour, sepia, cold/warm, contrast, darkness, fog, grain,
+  vignette and gaslight flicker; "Save as preset" keeps your mix. **Hold** the round button to see the plain camera.
+  The brass button saves a picture to Pictures/Unquiet Mile.
+- **AR Laboratory**: choose a place (nearest first) and an experiment. The effect is pinned to the direction you
+  photographed the place, or to a marker you drew on a photo (Rooftop for the gargoyle, Doorway for the doorway).
+  With no place, point the camera and tap "Pin here". Tap **Record result** to log Works / Shaky / Fails; results
+  show on the place's page and go into location exports.
+- **Victorian artwork**: attach transformed images to a place (place page > Victorian artwork; caption each one with
+  its state, like "Night"). Then drag to wipe between now and then, crossfade, show hotspots, add fog and gaslight,
+  or tap **See it live** to fade it over the camera. **Retake lined up** shows the original photo as a ghost with
+  "turn left / tilt up / move 10 ft NE" advice so new photos match.
+- **Audio bench**: import MP3/M4A files (for example from ElevenLabs), then choose how each plays: by hand,
+  every so many metres walked, on arriving at a place, or when an AR experiment happens. Walk triggers run during
+  an expedition, with the screen locked, through Bluetooth headphones. The expedition notification has a
+  **Replay narration** button.
+- **Backup and restore**: one ZIP with everything (private places, full-size photos, walks, audio, presets).
+  Save it to Drive now and then. Restore replaces what's on the phone, after keeping a safety copy.
+
 ## Answers to the Location Creator questions (section 5)
 
 1. **How quickly could you create a standalone Location Creator APK?** The app itself is done (first version,

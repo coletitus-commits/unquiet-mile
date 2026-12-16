@@ -50,6 +50,9 @@ class CaseState(
     val commendations: MutableSet<String> = mutableSetOf(),
     var reputation: Int = 0,
     var currency: Int = 0,
+    /** How many times each encounter was completed, and when last (repeatable sandbox encounters). */
+    val completions: MutableMap<String, Int> = mutableMapOf(),
+    val lastCompleted: MutableMap<String, Long> = mutableMapOf(),
     var conclusionOpen: Boolean = false,
     var verdict: Verdict? = null,
 )

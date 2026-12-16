@@ -119,5 +119,5 @@ object Categories {
 }
 
 object FeatureLabels {
-    val suggestions = listOf("Window", "Doorway", "Rooftop", "Bench", "Sign", "Wall", "Tree", "Statue", "Ground", "Other")
+    val suggestions = listOf("Head", "Window", "Doorway", "Rooftop", "Bench", "Sign", "Wall", "Tree", "Statue", "Ground", "Other")
 }
