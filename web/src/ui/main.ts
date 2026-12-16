@@ -13,6 +13,7 @@ import { assetUrl, BUILD, loadSandbox } from "./content";
 import { h, svg, store, type Child } from "./dom";
 import { COMPARE_METHODS, LENS_INFO, compareWidget, lensPicker, optics, opticsControls, opticsStage, opticsStyle, playTransition, type CompareMethod } from "./optics";
 import { cond, weekMm } from "../engine/casework";
+import { viewCreator } from "./creator";
 import { creatureLayer, keyedVideo, murmur, placementsOf, type Mood, type Placement } from "./creatures";
 import { DEFAULT_TUNING, TUNING_LIMITS, creatures, items, owned, rivalWeekMm, rivals, spells, tuning, weekKey, type CombatTuning } from "../engine/mechanics";
 import type { LensId } from "../engine";
@@ -177,8 +178,8 @@ function describe(e: GameEvent): string | null {
 
 // ------------------------------------------------------------------ routing
 
-type Route = "lab" | "map" | "scene" | "optics" | "kit" | "journal" | "ledger" | "playtest" | "profile";
-const ROUTES: [Route, string][] = [["lab", "Lab"], ["map", "Map"], ["scene", "Scene"], ["optics", "Spectacles"], ["kit", "Field kit"], ["journal", "Journal"], ["ledger", "Ledger"], ["playtest", "Playtest"], ["profile", "Profile"]];
+type Route = "lab" | "map" | "scene" | "optics" | "kit" | "creator" | "journal" | "ledger" | "playtest" | "profile";
+const ROUTES: [Route, string][] = [["lab", "Lab"], ["map", "Map"], ["scene", "Scene"], ["optics", "Spectacles"], ["kit", "Field kit"], ["creator", "Creator"], ["journal", "Journal"], ["ledger", "Ledger"], ["playtest", "Playtest"], ["profile", "Profile"]];
 function route(): Route {
   const r = location.hash.replace(/^#\/?/, "") as Route;
   return ROUTES.some(([k]) => k === r) ? r : "lab";
@@ -202,7 +203,7 @@ const EXPERIMENTS: { n: number; name: string; status: "ready" | "planned"; where
   { n: 12, name: "Field Journal", status: "ready", where: "journal", note: "Evidence, letters, claims, anomalies, conversations." },
   { n: 13, name: "Exercise Mechanics", status: "ready", where: "ledger", note: "Distance, sovereigns, the equipment shop and your own weekly commitment. Missing it never costs anything." },
   { n: 14, name: "Rival Detectives", status: "ready", where: "ledger", note: "Opt-in league of five fictional rivals, ranked by distance only, who write when you pass them." },
-  { n: 15, name: "Location Creator", status: "planned", note: "Android: assign test encounters to your own saved locations." },
+  { n: 15, name: "Location Creator", status: "ready", where: "creator", note: "Developer tool: photos, Veil version, hotspots, creatures, dialogue and puzzles. Preview without visiting, export a package. Stays in your browser." },
   { n: 16, name: "Browser Companion", status: "ready", where: "playtest", note: "This page. Playtest tab has the command box, state and trace." },
   { n: 17, name: "Developer Controls", status: "ready", where: "playtest", note: "Spawn anomalies, reset one experiment, move, set the clock." },
 ];
@@ -932,7 +933,7 @@ function render() {
   const r = route();
   const app = document.getElementById("app")!;
   const focusedId = (document.activeElement as HTMLElement | null)?.getAttribute("aria-label");
-  const view = r === "lab" ? viewLab() : r === "map" ? viewMap() : r === "scene" ? viewScene() : r === "optics" ? viewOptics() : r === "kit" ? viewKit() : r === "journal" ? viewJournal() : r === "ledger" ? viewLedger() : r === "playtest" ? viewPlaytest() : viewProfile();
+  const view = r === "lab" ? viewLab() : r === "map" ? viewMap() : r === "scene" ? viewScene() : r === "optics" ? viewOptics() : r === "kit" ? viewKit() : r === "creator" ? viewCreator({ rerender: render, pack }) : r === "journal" ? viewJournal() : r === "ledger" ? viewLedger() : r === "playtest" ? viewPlaytest() : viewProfile();
   const busy = game.state.scene || game.state.dialogue || game.state.explore?.cs.pendingPuzzles.length || game.state.explore?.cs.pendingDialogues.length;
   app.replaceChildren(
     h("header", {},

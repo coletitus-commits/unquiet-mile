@@ -101,3 +101,9 @@ All optional. Defaults keep every v1 package behaving exactly as it does today.
    missing it costs nothing. Rivals accrue their weekly distance evenly over the week (distance, never
    speed); passing one sends one letter per rival per week. Combat balance changes are `DEV_TUNE`
    actions, so they replay exactly and flag the save as a developer save.
+9. **Phase 2 draft fields (sandbox).** `lines[].mood` (puppet expression), `presentation.creatures[]`
+   (`puppet`, `x`, `y`, `h`, optional `character`, `dialogue`, `video` green-screen clip),
+   `presentation.veilTransition`, `presentation.narration`. The browser Location Creator exports
+   `unquiet-mile-encounter-pack` v1: a stored ZIP with `manifest.json` (`places[]`, `encounters[]`,
+   `creator[]` for re-import) and `assets/img|video/NNNN.*`. Private places are left out unless the
+   exporter ticks "include private locations"; places without that never carry coordinates.
