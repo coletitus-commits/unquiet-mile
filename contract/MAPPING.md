@@ -59,9 +59,9 @@ All optional. Defaults keep every v1 package behaving exactly as it does today.
 
 | Spec item | Proposed field | Type | Default | Phase |
 |---|---|---|---|---|
-| Veil state as a condition | condition `{ "veil": true }` | boolean | n/a | B |
-| Lens-gated hotspots (Observer, Victorian, Cipher) | condition `{ "lens": "cipher" }`, used in existing `hotspots[].when` | enum | n/a | B |
-| Paired Veil image for a scene | `presentation.veilImage` | asset variants | none, so no Veil image | B |
+| Veil state as a condition | condition `{ "veil": true }` (**built**, sandbox) | boolean | n/a | B |
+| Lens-gated hotspots (Observer, Victorian, Cipher) | condition `{ "lens": "cipher" }`, true only while the Veil is down with that lens; used in `hotspots[].when` (**built**, sandbox) | enum | n/a | B |
+| Paired Veil image for a scene | `presentation.veilImage` (**built**, sandbox; without one the player sees the ordinary photo through filters) | asset variants | none | B |
 | Animated overlay layer | `presentation.layers[]` with `asset`, `rect`, `motion` (`sway`/`glow`/`none`) | array | `[]` | B |
 | Stable hotspot ID | `hotspots[].id` (`hs.###`) | string | index-based key `en.####i` (what Android uses now) | B |
 | Hotspot rect origin | `hotspots[].origin` = `center` or `topLeft` | enum | `center` (today's meaning) | B |
@@ -88,5 +88,9 @@ All optional. Defaults keep every v1 package behaving exactly as it does today.
    farm `currency`. The web pays currency through one-time reward IDs instead; Android should match.
 5. **Rival roster.** The five league rivals are separate from the world's narrative `c.rival`. Names wait
    on the open commander and naming decisions; fixtures use neutral QA names.
-6. **Premise.** The spec's "detective displaced from 1897" is a creative question for Hank. It does not
-   affect any field here.
+6. **Premise.** Resolved: Hank confirmed the displaced-1897-detective premise. The player still sets name,
+   form of address and gender, so no package field changes.
+7. **Spectacles rules (sandbox).** Lowering needs a safe stop. Walking, teleporting, or marking the stop
+   unsafe or moving lifts them. Lifting is always allowed. Changing lens is always allowed. Nine lens IDs
+   are accepted; only `observer`, `victorian` and `cipher` have reveal rules, the others are look-only.
+   Visual settings (transition, fog, grain, tint) are presentation only and never enter the save or trace.

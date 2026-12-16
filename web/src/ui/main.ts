@@ -10,45 +10,14 @@ import { activeCase, todayMm, visibleChoices, type Ctx } from "../engine/casewor
 import { fixUsable, fixAgeS, entryRadiusMm } from "../engine/sim";
 import { sceneHotspots } from "../engine/reducer";
 import { assetUrl, BUILD, loadSandbox } from "./content";
-
-// ------------------------------------------------------------------ tiny DOM helper
-
-type Child = Node | string | number | null | undefined | false | Child[];
-function h(tag: string, attrs: Record<string, unknown> = {}, ...children: Child[]): HTMLElement {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (v === undefined || v === null || v === false) continue;
-    if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2).toLowerCase(), v as EventListener);
-    else if (k === "class") el.className = String(v);
-    else if (k === "style") el.setAttribute("style", String(v));
-    else if (v === true) el.setAttribute(k, "");
-    else el.setAttribute(k, String(v));
-  }
-  const add = (c: Child) => {
-    if (c === null || c === undefined || c === false) return;
-    if (Array.isArray(c)) c.forEach(add);
-    else el.append(c instanceof Node ? c : document.createTextNode(String(c)));
-  };
-  children.forEach(add);
-  return el;
-}
-const svg = (tag: string, attrs: Record<string, unknown> = {}, ...children: (Node | string)[]) => {
-  const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
-  for (const [k, v] of Object.entries(attrs)) if (v !== undefined && v !== null) el.setAttribute(k, String(v));
-  for (const c of children) el.append(c);
-  return el;
-};
+import { h, svg, store, type Child } from "./dom";
+import { COMPARE_METHODS, LENS_INFO, compareWidget, lensPicker, optics, opticsControls, opticsStage, opticsStyle, playTransition, type CompareMethod } from "./optics";
+import { cond } from "../engine/casework";
+import type { LensId } from "../engine";
 
 // ------------------------------------------------------------------ state, saves
 
 const SLOT_KEY = "um-sandbox-slot";
-// Browser storage can be missing or refuse (private mode, sandboxed frames). Fall back to memory.
-const mem = new Map<string, string>();
-const store = {
-  get(k: string): string | null { try { return store.get(k); } catch { return mem.get(k) ?? null; } },
-  set(k: string, v: string) { try { store.set(k, v); } catch { mem.set(k, v); } },
-  remove(k: string) { try { store.remove(k); } catch { mem.delete(k); } },
-};
 const PROFILE_KEY = "um-sandbox-profile";
 const bundle: Bundle = loadSandbox();
 let slot = Number(store.get(SLOT_KEY + "-active") ?? "1") || 1;
@@ -56,6 +25,7 @@ let game: Game = loadSlot(slot);
 let lastResult: ActionResult | null = null;
 let log: { text: string; kind: string }[] = [];
 let notice = "";
+let pendingTransition: "in" | "out" | null = null;
 let pendingConfirm = "";
 const profile: { name: string; address: string } = JSON.parse(store.get(PROFILE_KEY) ?? '{"name":"Investigator","address":"Detective"}');
 
@@ -78,6 +48,7 @@ function act(action: Action): ActionResult {
   lastResult = r;
   if (r.ok) {
     persist();
+    if (action.type === "VEIL") pendingTransition = action.on ? "in" : "out";
     // Distance awards arrive per 5 m sample; show them as one line per action.
     const dist = r.events.filter((e) => e.type === "SOVEREIGNS_AWARDED" && e.source === "distance").reduce((a, e) => a + Number(e.amount), 0);
     for (const e of r.events) {
@@ -164,14 +135,17 @@ function describe(e: GameEvent): string | null {
     case "TELEPORTED": return `Teleported (no distance credited).`;
     case "DEV_RESET": return `Developer reset: ${e.experiment}.`;
     case "EXPLORATION_SET": return `Free exploration ${e.on ? "on" : "off"}.`;
+    case "VEIL_ENTERED": return `Spectacles lowered. You see the Veil (${LENS_INFO[e.lens as LensId]?.name ?? e.lens} lens).`;
+    case "VEIL_EXITED": return `Spectacles lifted.`;
+    case "LENS_SET": return `${LENS_INFO[e.lens as LensId]?.name ?? e.lens} lens fitted${e.functional ? "" : " (look only, reveals nothing yet)"}.`;
     default: return null;
   }
 }
 
 // ------------------------------------------------------------------ routing
 
-type Route = "lab" | "map" | "scene" | "journal" | "ledger" | "playtest" | "profile";
-const ROUTES: [Route, string][] = [["lab", "Lab"], ["map", "Map"], ["scene", "Scene"], ["journal", "Journal"], ["ledger", "Ledger"], ["playtest", "Playtest"], ["profile", "Profile"]];
+type Route = "lab" | "map" | "scene" | "optics" | "journal" | "ledger" | "playtest" | "profile";
+const ROUTES: [Route, string][] = [["lab", "Lab"], ["map", "Map"], ["scene", "Scene"], ["optics", "Spectacles"], ["journal", "Journal"], ["ledger", "Ledger"], ["playtest", "Playtest"], ["profile", "Profile"]];
 function route(): Route {
   const r = location.hash.replace(/^#\/?/, "") as Route;
   return ROUTES.some(([k]) => k === r) ? r : "lab";
@@ -182,9 +156,9 @@ window.addEventListener("hashchange", () => render());
 
 const EXPERIMENTS: { n: number; name: string; status: "ready" | "planned"; where?: Route; note: string }[] = [
   { n: 1, name: "Free Exploration", status: "ready", where: "map", note: "Walk the chart; every 250 m may surface an anomaly." },
-  { n: 2, name: "Penumbral Spectacles", status: "planned", note: "Increment 2: Waking/Veil toggle, goggles frame, transitions." },
-  { n: 3, name: "Experimental Lenses", status: "planned", note: "Increment 2: all nine looks to compare; three that reveal." },
-  { n: 4, name: "Environmental Transformations", status: "ready", where: "map", note: "Bridge Overlook: drag between ordinary and dark versions. More in increment 2." },
+  { n: 2, name: "Penumbral Spectacles", status: "ready", where: "optics", note: "Lower and lift the Spectacles. Five transition styles, goggles frame, fog, grain and tint sliders." },
+  { n: 3, name: "Experimental Lenses", status: "ready", where: "optics", note: "All nine looks to compare. Observer, Victorian and Cipher reveal hidden details in scenes; the rest are look-only." },
+  { n: 4, name: "Environmental Transformations", status: "ready", where: "optics", note: "Five ways to turn a photo dark (wipe, fade, hold, spotlight, ink bleed), painted art or filters only." },
   { n: 5, name: "AR Creatures", status: "planned", note: "Android (ARCore) is genuine AR. Browser gets a labelled 2D stand-in." },
   { n: 6, name: "Interactive Conversations", status: "ready", where: "map", note: "Grimsby on Willow Footpath remembers your visits." },
   { n: 7, name: "AR Combat", status: "planned", note: "Increment 4: turn-based, stationary, always optional." },
@@ -324,14 +298,14 @@ function logPanel() {
     log.length ? h("ul", {}, log.slice(0, 14).map((x) => h("li", { class: x.kind === "error" ? "err" : "" }, x.text))) : h("p", { class: "muted" }, "Nothing yet. Try walking."));
 }
 
-function hotspotLayer(en: Json, hs: Json[], img: HTMLImageElement, wrap: HTMLElement) {
+function hotspotLayer(hs: [Json, number][], img: HTMLImageElement, wrap: HTMLElement) {
   // Kit hotspots are centre-based x/y with w/h, normalised to the image. Place them over the image's
   // displayed rectangle (object-fit: contain), not the viewport.
   const place = () => {
     wrap.querySelectorAll(".hotspot").forEach((n) => n.remove());
     const cw = wrap.clientWidth, ch = wrap.clientHeight, iw = img.naturalWidth || 4, ih = img.naturalHeight || 3;
     const sc = Math.min(cw / iw, ch / ih), dw = iw * sc, dh = ih * sc, ox = (cw - dw) / 2, oy = (ch - dh) / 2;
-    hs.forEach((spot: Json, i: number) => {
+    hs.forEach(([spot, i]) => {
       const w = Math.max((spot.w ?? 0.1) * dw, 44), hh = Math.max((spot.h ?? 0.1) * dh, 44);
       const b = h("button", { class: `hotspot anim-${spot.animation ?? "pulse"}`, style: `left:${ox + spot.x * dw - w / 2}px;top:${oy + spot.y * dh - hh / 2}px;width:${w}px;height:${hh}px`, "aria-label": `Hotspot ${i + 1}`, onclick: () => act({ type: "HOTSPOT", index: i + 1 }) });
       wrap.append(b);
@@ -350,7 +324,11 @@ function viewScene() {
     const c = activeCase(c2, scope)!;
     const en = c.def.encounters.get(s.scene.encounterId);
     const pr = s.scene.via === "fallback" && en.fallback ? en.fallback : en.presentation;
-    const hs = sceneHotspots(c2);
+    const all = sceneHotspots(c2) as Json[];
+    // A hotspot with a condition (the Veil, a lens) only shows once the condition holds.
+    const hs: [Json, number][] = all.map((x, i) => [x, i] as [Json, number]).filter(([x]) => x.when === undefined || cond(c2, c.def, c.cs, x.when));
+    const hiddenCount = all.length - hs.length;
+    const veil = s.veil?.state === "VEIL", lens = (s.veil?.lensId ?? "observer") as LensId;
     const url = assetUrl(typeof pr.image === "object" ? pr.image?.standard : pr.image);
     const head = h("div", { class: "scene-head" }, h("h2", {}, encTitle(en.id)),
       h("span", { class: "tag planned" }, s.scene.via === "live" ? "Photo scene (simulated, not live AR)" : "Illustrated version"));
@@ -364,16 +342,13 @@ function viewScene() {
       slider.addEventListener("input", () => { top.style.width = `${slider.value}%`; });
       parts.push(wrap, h("label", { class: "row" }, "Ordinary ", slider, " Darker"));
     } else {
-      const wrap = h("div", { class: "scene-img" });
-      if (url) {
-        const img = h("img", { src: url, alt: "Scene" }) as HTMLImageElement;
-        wrap.append(img);
-        hotspotLayer(en, hs, img, wrap);
-      } else wrap.append(h("div", { class: "noimg" }, "No picture for this scene (placeholder). Use the list below."));
-      parts.push(wrap);
+      const { el, img } = opticsStage({ image: url, veilImage: assetUrl(pr.veilImage), veil, lens, label: "photo, simulated", extraClass: "scene-stage" });
+      if (img) hotspotLayer(hs, img, el);
+      parts.push(el);
     }
+    parts.push(spectaclesBar(veil, lens, hiddenCount));
     if (pr.line) parts.push(h("p", { class: "caption" }, line(pr.line)));
-    if (hs.length) parts.push(h("div", { class: "row wrap" }, h("span", { class: "lbl" }, "Hotspots"), hs.map((_x: Json, i: number) => h("button", { class: "btn small ghost", onclick: () => act({ type: "HOTSPOT", index: i + 1 }) }, `Examine ${i + 1}`))));
+    if (hs.length) parts.push(h("div", { class: "row wrap" }, h("span", { class: "lbl" }, "Hotspots"), hs.map(([, i]) => h("button", { class: "btn small ghost", onclick: () => act({ type: "HOTSPOT", index: i + 1 }) }, `Examine ${i + 1}`))));
     parts.push(h("div", { class: "row" },
       h("button", { class: "btn", onclick: () => act({ type: "FINISH_SCENE" }) }, "Done here"),
       h("button", { class: "btn ghost", onclick: () => act({ type: "LEAVE_SCENE" }) }, "Leave (nothing lost)")));
@@ -390,6 +365,76 @@ function viewScene() {
   if (!parts.length) parts.push(h("p", { class: "muted" }, "Nothing open. Go to the ", h("a", { href: "#map" }, "Map"), ", walk somewhere, stop safely, and open a place or an anomaly."));
   parts.push(logPanel());
   return h("section", { class: "scene" }, parts);
+}
+
+function spectaclesBar(veil: boolean, lens: LensId, hidden: number) {
+  const sel = h("select", { "aria-label": "Lens" }, (Object.keys(LENS_INFO) as LensId[]).map((l) => h("option", { value: l, selected: l === lens }, LENS_INFO[l].name))) as HTMLSelectElement;
+  sel.addEventListener("change", () => act({ type: "LENS", lensId: sel.value as LensId }));
+  return h("div", { class: "row wrap spectacles-bar" },
+    h("button", { class: `btn small ${veil ? "" : "ghost"}`, "aria-pressed": veil, onclick: () => act({ type: "VEIL", on: !veil }) }, veil ? "Lift the Spectacles" : "Lower the Spectacles"),
+    h("label", { class: "row" }, "Lens ", sel),
+    hidden ? h("span", { class: "muted small" }, `${hidden} detail${hidden > 1 ? "s" : ""} here can't be seen with what you're wearing.`) : null);
+}
+
+let opticsPick = "en.001";
+let compareMethod: CompareMethod = "wipe";
+let comparePick = "en.003";
+
+function pictures(): { id: string; image: string | null; veilImage: string | null; after: string | null }[] {
+  const out = [];
+  for (const en of pack().encounters.values()) {
+    const pr = en.presentation;
+    if (!pr?.image) continue;
+    out.push({ id: en.id, image: assetUrl(pr.image), veilImage: assetUrl(pr.veilImage), after: assetUrl(pr.imageAfter) });
+  }
+  return out;
+}
+
+function viewOptics() {
+  const s = game.state;
+  const veil = s.veil?.state === "VEIL", lens = (s.veil?.lensId ?? "observer") as LensId;
+  const pics = pictures();
+  const pic = pics.find((p) => p.id === opticsPick) ?? pics[0];
+  const { el } = opticsStage({ image: pic?.image ?? null, veilImage: pic?.veilImage ?? null, veil, lens, label: "photo, simulated, not live AR", extraClass: "lab-stage" });
+  const live = () => document.querySelectorAll<HTMLElement>(".stage, .compare2").forEach((n) => n.setAttribute("style", opticsStyle()));
+  const replay = () => {
+    if (!veil) { notice = "Lower the Spectacles first, then replay."; render(); return; }
+    playTransition(document.querySelector(".stage"), "in");
+  };
+  const picSel = h("select", { "aria-label": "Test picture" }, pics.map((p) => h("option", { value: p.id, selected: p.id === pic?.id }, `${encTitle(p.id)}${p.veilImage ? "" : " (no painted dark version)"}`))) as HTMLSelectElement;
+  picSel.addEventListener("change", () => { opticsPick = picSel.value; render(); });
+  const safe = s.location.stationary === true && s.location.safe === true;
+
+  const cpics = pics.filter((p) => p.veilImage || p.after);
+  const cp = cpics.find((p) => p.id === comparePick) ?? cpics[0];
+  const cSel = h("select", { "aria-label": "Comparison picture" }, cpics.map((p) => h("option", { value: p.id, selected: p.id === cp?.id }, encTitle(p.id)))) as HTMLSelectElement;
+  cSel.addEventListener("change", () => { comparePick = cSel.value; render(); });
+  const filterOnly = optics.dark === "filter" || !(cp?.after ?? cp?.veilImage);
+  const darkUrl = filterOnly ? cp?.image ?? null : cp?.after ?? cp?.veilImage ?? null;
+
+  return h("section", { class: "optics" },
+    h("h2", {}, "Penumbral Spectacles"),
+    h("p", { class: "muted" }, "Everything here is a photo with filters and overlays. It is not live AR or a camera feed. Real AR comes with the Android build."),
+    h("div", { class: "map-layout" },
+      h("div", {},
+        el,
+        h("div", { class: "row wrap" },
+          h("button", { class: `btn ${veil ? "" : "ghost"}`, "aria-pressed": veil, onclick: () => act({ type: "VEIL", on: !veil }) }, veil ? "Lift the Spectacles" : "Lower the Spectacles"),
+          safe ? null : h("button", { class: "btn small ghost", onclick: () => { act({ type: "SAFETY", key: "stationary", value: true }); act({ type: "SAFETY", key: "safe", value: true }); } }, "I've stopped somewhere safe"),
+          h("label", { class: "row" }, "Picture ", picSel)),
+        safe ? null : h("p", { class: "muted small" }, "Lowering the Spectacles needs a safe stop, the same as in a walk. Walking or moving lifts them automatically."),
+        h("h3", {}, "Lenses"),
+        lensPicker(lens, (l) => { if (l !== lens) act({ type: "LENS", lensId: l }); }),
+        h("p", { class: "muted small" }, LENS_INFO[lens].look),
+        h("p", { class: "muted small" }, "Try it in a scene: Lamplighter's Plaza hides one detail for the Cipher lens and one for the Victorian lens. The wisp anomaly has one only the Veil shows.")),
+      opticsControls(live, () => render(), replay)),
+    h("h2", {}, "Environmental transformations"),
+    h("p", { class: "muted" }, "Compare ways of turning an ordinary photo into its darker counterpart."),
+    h("div", { class: "row wrap" }, COMPARE_METHODS.map(([k, label]) => h("button", { class: `seg ${compareMethod === k ? "on" : ""}`, "aria-pressed": compareMethod === k, onclick: () => { compareMethod = k; render(); } }, label))),
+    h("div", { class: "row wrap" }, h("label", { class: "row" }, "Picture ", cSel), h("span", { class: "muted small" }, filterOnly ? "Dark version: filters only" : "Dark version: painted image (switch in Dark version above)")),
+    cp ? compareWidget(cp.image, darkUrl, compareMethod, filterOnly) : h("p", {}, "No pictures."),
+    logPanel(),
+  );
 }
 
 function dialogueView() {
@@ -596,7 +641,7 @@ function render() {
   const r = route();
   const app = document.getElementById("app")!;
   const focusedId = (document.activeElement as HTMLElement | null)?.getAttribute("aria-label");
-  const view = r === "lab" ? viewLab() : r === "map" ? viewMap() : r === "scene" ? viewScene() : r === "journal" ? viewJournal() : r === "ledger" ? viewLedger() : r === "playtest" ? viewPlaytest() : viewProfile();
+  const view = r === "lab" ? viewLab() : r === "map" ? viewMap() : r === "scene" ? viewScene() : r === "optics" ? viewOptics() : r === "journal" ? viewJournal() : r === "ledger" ? viewLedger() : r === "playtest" ? viewPlaytest() : viewProfile();
   const busy = game.state.scene || game.state.dialogue || game.state.explore?.cs.pendingPuzzles.length || game.state.explore?.cs.pendingDialogues.length;
   app.replaceChildren(
     h("header", {},
@@ -607,6 +652,7 @@ function render() {
       h("span", { class: "muted" }, `${m(game.state.expedition.creditedLifetimeMm)} · ${game.state.ledger.sovereigns} sovereigns · rev ${game.state.revision}`)),
   );
   if (focusedId) (app.querySelector(`[aria-label="${CSS.escape(focusedId)}"]`) as HTMLElement | null)?.focus();
+  if (pendingTransition) { playTransition(app.querySelector(".stage"), pendingTransition); pendingTransition = null; }
 }
 
 render();
