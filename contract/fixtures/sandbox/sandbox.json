@@ -21,5 +21,147 @@
     "en.011": "A dropped calling card",
     "en.012": "The Riddling Cat",
     "en.013": "A doorway that wasn't there"
+  },
+  "items": [
+    {
+      "id": "it.compass",
+      "name": "Brass compass",
+      "price": 0,
+      "starter": true,
+      "description": "Points to the nearest public place, or to an anomaly that has surfaced beside you."
+    },
+    {
+      "id": "it.lantern",
+      "name": "Storm lantern",
+      "price": 40,
+      "description": "In a confrontation, its light softens every blow that follows."
+    },
+    {
+      "id": "it.disruptor",
+      "name": "Aetheric disruptor",
+      "price": 80,
+      "description": "A hard strike. Three charges per confrontation."
+    },
+    {
+      "id": "it.watch",
+      "name": "Protective watch",
+      "price": 60,
+      "description": "Wards off the first blow of a confrontation completely."
+    },
+    {
+      "id": "it.codex",
+      "name": "Field codex",
+      "price": 30,
+      "description": "Identifies what a creature fears, even without the Spectacles."
+    }
+  ],
+  "spells": [
+    {
+      "id": "sp.sigil",
+      "name": "Warding sigil"
+    },
+    {
+      "id": "sp.salt",
+      "name": "Salt circle"
+    },
+    {
+      "id": "sp.chime",
+      "name": "Silver chime"
+    }
+  ],
+  "creatures": [
+    {
+      "id": "cr.001",
+      "name": "Lamp-wisp",
+      "integrity": 8,
+      "attack": 2,
+      "weakness": "sp.chime",
+      "reward": 10,
+      "description": "A flicker that resents being looked at."
+    },
+    {
+      "id": "cr.002",
+      "name": "Hollow hound",
+      "integrity": 14,
+      "attack": 3,
+      "weakness": "sp.salt",
+      "reward": 20,
+      "description": "Mostly outline. The outline has teeth."
+    },
+    {
+      "id": "cr.003",
+      "name": "Gutter wraith",
+      "integrity": 20,
+      "attack": 4,
+      "weakness": "sp.sigil",
+      "reward": 30,
+      "description": "Smells of wet newspaper and old grudges."
+    }
+  ],
+  "combat": {
+    "resolve": 12,
+    "strike": 2,
+    "spellHit": 4,
+    "spellMiss": 1,
+    "disruptor": 4,
+    "defendPct": 50,
+    "lanternPct": 50,
+    "banishAtPct": 34,
+    "attackPct": 100
+  },
+  "commitment": {
+    "bonus": 25,
+    "minM": 500,
+    "maxM": 100000
+  },
+  "league": {
+    "rivals": [
+      {
+        "id": "rv.001",
+        "name": "Inspector Pellow",
+        "weeklyM": 8000,
+        "quips": [
+          "Pellow writes: 'A fluke. My boots were being resoled.'",
+          "Pellow writes: 'I was pacing myself. Strategically.'",
+          "Pellow writes: 'Congratulations, I suppose. Do not let it go to your feet.'"
+        ]
+      },
+      {
+        "id": "rv.002",
+        "name": "Dr. Ambrose Moth",
+        "weeklyM": 12000,
+        "quips": [
+          "Moth writes: 'I have noted your progress in my ledger of minor irritations.'",
+          "Moth writes: 'Remarkable. I shall walk to the end of the pier and think about it.'"
+        ]
+      },
+      {
+        "id": "rv.003",
+        "name": "The Fenn Twins",
+        "weeklyM": 15000,
+        "quips": [
+          "The Fenns write, in two hands: 'We were walking in circles. On purpose. Clues.'",
+          "The Fenns write: 'One of us blames the other.'"
+        ]
+      },
+      {
+        "id": "rv.004",
+        "name": "Corvina Lisle",
+        "weeklyM": 20000,
+        "quips": [
+          "Lisle writes: 'Do enjoy the view from second place. Oh, wait.'",
+          "Lisle writes: 'I shall be taking the long way round next week, out of spite.'"
+        ]
+      },
+      {
+        "id": "rv.005",
+        "name": "Old Bartholomew Crane",
+        "weeklyM": 5000,
+        "quips": [
+          "Crane writes: 'Well done. I stopped for a pie. Twice.'",
+          "Crane writes: 'In my day we walked uphill both ways and still lost to people like you.'"
+        ]
+      }
+    ]
   }
 }

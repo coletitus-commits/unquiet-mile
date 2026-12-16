@@ -12,7 +12,8 @@ import { sceneHotspots } from "../engine/reducer";
 import { assetUrl, BUILD, loadSandbox } from "./content";
 import { h, svg, store, type Child } from "./dom";
 import { COMPARE_METHODS, LENS_INFO, compareWidget, lensPicker, optics, opticsControls, opticsStage, opticsStyle, playTransition, type CompareMethod } from "./optics";
-import { cond } from "../engine/casework";
+import { cond, weekMm } from "../engine/casework";
+import { DEFAULT_TUNING, TUNING_LIMITS, creatures, items, owned, rivalWeekMm, rivals, spells, tuning, weekKey, type CombatTuning } from "../engine/mechanics";
 import type { LensId } from "../engine";
 
 // ------------------------------------------------------------------ state, saves
@@ -84,6 +85,12 @@ function text(v: Json): string {
 const line = (id: string) => text(pack().lines.get(id)?.text);
 const charName = (id: string) => pack().characters.get(id)?.name ?? bundle.worldCharacters.get(id)?.name ?? "Someone";
 const placeName = (id: string) => bundle.places.get(id)?.name ?? id;
+const sbx = () => ctx();
+const itemName = (id: string) => items(sbx()).find((i) => i.id === id)?.name ?? id;
+const creatureName = (id: string) => creatures(sbx()).find((i) => i.id === id)?.name ?? id;
+const spellName = (id: string) => spells(sbx()).find((i) => i.id === id)?.name ?? id;
+const rivalName = (id: string) => rivals(sbx()).find((i) => i.id === id)?.name ?? id;
+const compassDir = (deg: number) => ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"][Math.round(deg / 45) % 8];
 const evName = (id: string) => pack().evidence.get(id)?.name ?? id;
 const encTitle = (id: string) => {
   const t = bundle.sandbox?.json.titles?.[id];
@@ -143,6 +150,24 @@ function describe(e: GameEvent): string | null {
     case "EXPLORATION_SET": return `Free exploration ${e.on ? "on" : "off"}.`;
     case "VEIL_ENTERED": return `Spectacles lowered. You see the Veil (${LENS_INFO[e.lens as LensId]?.name ?? e.lens} lens).`;
     case "VEIL_EXITED": return `Spectacles lifted.`;
+    case "ITEM_BOUGHT": return `Bought: ${itemName(String(e.item))} for ${e.price} sovereigns.`;
+    case "ITEM_GRANTED": return `Developer unlock: ${itemName(String(e.item))}.`;
+    case "COMPASS_READING": return e.kind === "anomaly" ? "The compass needle spins and points at your feet: something has surfaced right here." : e.kind === "place" ? `The compass points ${compassDir(Number(e.bearingDeg))} (${e.bearingDeg}°) to ${placeName(String(e.target))}, about ${e.distanceM} m.` : "The compass has nothing to point at.";
+    case "CONFRONTATION_STARTED": return `${creatureName(String(e.creature))} confronts you${e.forced ? " (developer summon)" : ""}.`;
+    case "CREATURE_HIT": return `You hit for ${e.damage}${e.by === "spell-weakness" ? " (its weakness!)" : ""}. Integrity ${e.integrity}.`;
+    case "CREATURE_STRUCK": return `It strikes: resolve −${e.damage} (now ${e.resolve}).`;
+    case "WARD_ABSORBED": return "Your protective watch chimes and the blow never lands.";
+    case "LANTERN_LIT": return "You light the lantern. Its blows will land softer.";
+    case "DEFENDING": return "You brace yourself.";
+    case "WEAKNESS_FOUND": return `It fears the ${spellName(String(e.weakness))}.`;
+    case "CREATURE_FALTERS": return "It falters. Now is the moment to banish it.";
+    case "CONFRONTATION_ENDED": return ({ banished: "Banished. It's recorded in your bestiary.", retreated: "You step back. Nothing lost.", withdrew: "You've had enough and withdraw. Nothing lost; try again any time.", interrupted: "You moved on, and so did it. Nothing lost." } as Record<string, string>)[String(e.outcome)] ?? "It's over.";
+    case "TUNING_SET": return e.key === "reset" ? "Combat balance reset." : `Combat balance: ${e.key} = ${e.value}.`;
+    case "COMMITMENT_SET": return `Weekly commitment set: ${Number(e.weeklyM).toLocaleString()} m.`;
+    case "COMMITMENT_CLEARED": return "Weekly commitment cleared.";
+    case "COMMITMENT_MET": return `You kept this week's commitment. +${e.bonus} sovereigns.`;
+    case "LEAGUE_SET": return e.on ? "You've joined the league. Rivals will write." : "You've left the league.";
+    case "RIVAL_LETTER": return `A letter from ${rivalName(String(e.rival))}.`;
     case "REGARD_CHANGED": return `${charName(String(e.character))} ${Number(e.delta) > 0 ? "warms to you" : "cools towards you"} (regard ${Number(e.value) >= 0 ? "+" : ""}${e.value}).`;
     case "LENS_SET": return `${LENS_INFO[e.lens as LensId]?.name ?? e.lens} lens fitted${e.functional ? "" : " (look only, reveals nothing yet)"}.`;
     default: return null;
@@ -151,8 +176,8 @@ function describe(e: GameEvent): string | null {
 
 // ------------------------------------------------------------------ routing
 
-type Route = "lab" | "map" | "scene" | "optics" | "journal" | "ledger" | "playtest" | "profile";
-const ROUTES: [Route, string][] = [["lab", "Lab"], ["map", "Map"], ["scene", "Scene"], ["optics", "Spectacles"], ["journal", "Journal"], ["ledger", "Ledger"], ["playtest", "Playtest"], ["profile", "Profile"]];
+type Route = "lab" | "map" | "scene" | "optics" | "kit" | "journal" | "ledger" | "playtest" | "profile";
+const ROUTES: [Route, string][] = [["lab", "Lab"], ["map", "Map"], ["scene", "Scene"], ["optics", "Spectacles"], ["kit", "Field kit"], ["journal", "Journal"], ["ledger", "Ledger"], ["playtest", "Playtest"], ["profile", "Profile"]];
 function route(): Route {
   const r = location.hash.replace(/^#\/?/, "") as Route;
   return ROUTES.some(([k]) => k === r) ? r : "lab";
@@ -166,16 +191,16 @@ const EXPERIMENTS: { n: number; name: string; status: "ready" | "planned"; where
   { n: 2, name: "Penumbral Spectacles", status: "ready", where: "optics", note: "Lower and lift the Spectacles. Five transition styles, goggles frame, fog, grain and tint sliders." },
   { n: 3, name: "Experimental Lenses", status: "ready", where: "optics", note: "All nine looks to compare. Observer, Victorian and Cipher reveal hidden details in scenes; the rest are look-only." },
   { n: 4, name: "Environmental Transformations", status: "ready", where: "optics", note: "Five ways to turn a photo dark (wipe, fade, hold, spotlight, ink bleed), painted art or filters only." },
-  { n: 5, name: "AR Creatures", status: "planned", note: "Android (ARCore) is genuine AR. Browser gets a labelled 2D stand-in." },
+  { n: 5, name: "AR Creatures", status: "ready", where: "kit", note: "Browser: a labelled 2D stand-in over a photo. Genuine AR (ARCore) comes with the Android build." },
   { n: 6, name: "Interactive Conversations", status: "ready", where: "map", note: "Grimsby on Willow Footpath remembers your visits: portrait mood, regard meter, transcript, choices that only appear once he knows you." },
-  { n: 7, name: "AR Combat", status: "planned", note: "Increment 4: turn-based, stationary, always optional." },
-  { n: 8, name: "Investigative Equipment", status: "planned", note: "Increment 4: compass, lantern, disruptor, watch, codex." },
+  { n: 7, name: "AR Combat", status: "ready", where: "kit", note: "Turn-based and optional: strike, defend, identify weaknesses, spells, banish, retreat. Balance sliders included." },
+  { n: 8, name: "Investigative Equipment", status: "ready", where: "kit", note: "Compass, storm lantern, disruptor, protective watch, field codex. Buy them or unlock them." },
   { n: 9, name: "Interactive Objects", status: "ready", where: "map", note: "Lamplighter's Plaza: a sealed letter, an artifact to turn over, hidden symbols for the Spectacles. Doorways appear as anomalies." },
   { n: 10, name: "Intellectual Challenges", status: "ready", where: "map", note: "Archive Steps: cipher (with a cipher wheel), riddle, logic, ordering and number puzzles. The cat has another." },
   { n: 11, name: "Antique Map", status: "ready", where: "map", note: "Places, radii, anomalies, distance." },
   { n: 12, name: "Field Journal", status: "ready", where: "journal", note: "Evidence, letters, claims, anomalies, conversations." },
-  { n: 13, name: "Exercise Mechanics", status: "ready", where: "ledger", note: "Distance and sovereigns now; shop and commitments in increment 4." },
-  { n: 14, name: "Rival Detectives", status: "planned", note: "Increment 4: fictional league, opt-in, rest-friendly." },
+  { n: 13, name: "Exercise Mechanics", status: "ready", where: "ledger", note: "Distance, sovereigns, the equipment shop and your own weekly commitment. Missing it never costs anything." },
+  { n: 14, name: "Rival Detectives", status: "ready", where: "ledger", note: "Opt-in league of five fictional rivals, ranked by distance only, who write when you pass them." },
   { n: 15, name: "Location Creator", status: "planned", note: "Android: assign test encounters to your own saved locations." },
   { n: 16, name: "Browser Companion", status: "ready", where: "playtest", note: "This page. Playtest tab has the command box, state and trace." },
   { n: 17, name: "Developer Controls", status: "ready", where: "playtest", note: "Spawn anomalies, reset one experiment, move, set the clock." },
@@ -581,9 +606,109 @@ function viewLedger() {
         h("tr", {}, h("th", {}, "Distance award so far"), h("td", {}, `${s.ledger.distanceAwardEntitlement} (100 per mile, rounded down on the total)`)),
         h("tr", {}, h("th", {}, "First-time rewards"), h("td", {}, String(s.ledger.rewardIds.length))),
         h("tr", {}, h("th", {}, "Virtual time"), h("td", {}, `${new Date(s.clock.now).toLocaleString(undefined, { timeZone: s.clock.zone })} (${s.clock.zone})`)))),
-    h("div", { class: "panel" }, h("h3", {}, "Coming in increment 4"), h("p", { class: "muted" }, "Equipment shop, personal walking commitments (rest days never count against you), and the fictional rival league.")));
+    commitmentPanel(), leaguePanel(), logPanel());
 }
 const todayOf = (c: Ctx) => todayMm(c.s);
+
+function commitmentPanel() {
+  const s = game.state, c = s.commitment, week = weekMm(s);
+  const input = h("input", { type: "number", min: 500, max: 100000, step: 100, value: c?.weeklyM ?? 5000, "aria-label": "Metres per week", class: "num-in" }) as HTMLInputElement;
+  const pct = c ? Math.min(100, Math.round((week / (c.weeklyM * 1000)) * 100)) : 0;
+  return h("div", { class: "panel" }, h("h3", {}, "Your weekly commitment"),
+    h("p", { class: "muted small" }, "You choose the figure. Keep it and you earn a bonus once a week. Miss it and nothing happens. Rest days never count against you."),
+    c ? h("div", {}, h("div", { class: "bar", role: "progressbar", "aria-valuenow": pct, "aria-valuemin": 0, "aria-valuemax": 100 }, h("span", { style: `width:${pct}%` })),
+        h("p", {}, `${m(week)} of ${c.weeklyM.toLocaleString()} m this week (week of ${weekKey(ctx())}). ${c.paidWeeks.includes(weekKey(ctx())) ? "Kept. Bonus paid." : ""}`)) : null,
+    h("form", { class: "row", onsubmit: (e: Event) => { e.preventDefault(); act({ type: "COMMITMENT", weeklyM: Math.round(Number(input.value)) }); } },
+      input, h("span", {}, "m per week"), h("button", { class: "btn small", type: "submit" }, c ? "Change" : "Commit"),
+      c ? h("button", { class: "btn small ghost", type: "button", onclick: () => act({ type: "COMMITMENT", weeklyM: null }) }, "Clear") : null));
+}
+
+function leaguePanel() {
+  const s = game.state, on = s.league?.on === true, c2 = ctx();
+  const rows = [{ id: "you", name: `${profile.address} ${profile.name} (you)`, mm: weekMm(s) },
+    ...rivals(c2).map((r) => ({ id: r.id, name: r.name, mm: rivalWeekMm(c2, r) }))].sort((a, b) => b.mm - a.mm);
+  return h("div", { class: "panel" }, h("h3", {}, "Rival league (fictional)"),
+    h("p", { class: "muted small" }, "Ranked by distance walked this week, never speed. Rivals walk at a steady pace over the week. It's opt-in and resets every Monday."),
+    h("button", { class: `btn small ${on ? "ghost" : ""}`, onclick: () => act({ type: "LEAGUE", on: !on }) }, on ? "Leave the league" : "Join the league"),
+    on ? h("ol", { class: "league" }, rows.map((r) => h("li", { class: r.id === "you" ? "you" : "" }, h("span", {}, r.name), h("span", { class: "muted" }, m(r.mm))))) : null,
+    on && s.league!.letters.length ? h("div", {}, h("h3", {}, "Correspondence"),
+      h("ul", { class: "jlist" }, s.league!.letters.slice().reverse().map((l) => {
+        const r = rivals(c2).find((x) => x.id === l.rival);
+        return h("li", {}, h("strong", {}, r?.name ?? l.rival), h("span", { class: "muted small" }, ` · week of ${l.week}`), h("div", { class: "letter-quip" }, r?.quips?.[l.quip] ?? ""));
+      }))) : null);
+}
+
+function bar(label: string, v: number, max: number, cls: string) {
+  const pct = max ? Math.round((v / max) * 100) : 0;
+  return h("div", { class: "row" }, h("span", { class: "lbl" }, label), h("div", { class: `bar ${cls}`, role: "progressbar", "aria-label": label, "aria-valuenow": v, "aria-valuemin": 0, "aria-valuemax": max }, h("span", { style: `width:${pct}%` })), h("span", { class: "small" }, `${v}/${max}`));
+}
+
+let practicePick = "cr.001";
+function viewKit() {
+  const s = game.state, c2 = ctx(), gear = owned(c2), f = s.fight, tn = tuning(c2);
+  const lastCompass = [...log].find((x) => x.kind === "COMPASS_READING");
+  const safe = s.location.stationary === true && s.location.safe === true;
+  const parts: Child[] = [h("h2", {}, "Field kit")];
+  if (!safe && !f) parts.push(h("div", { class: "row" }, h("button", { class: "btn small ghost", onclick: () => { act({ type: "SAFETY", key: "stationary", value: true }); act({ type: "SAFETY", key: "safe", value: true }); } }, "I've stopped somewhere safe"), h("span", { class: "muted small" }, "Shopping and confrontations need you stopped.")));
+  if (f) {
+    const cr = creatures(c2).find((x) => x.id === f.creatureId)!;
+    const veil = s.veil?.state === "VEIL";
+    const threshold = Math.ceil((f.maxIntegrity * tn.banishAtPct) / 100);
+    const pic = assetUrl("assets/img/0006.webp");
+    parts.push(h("div", { class: "panel fight" },
+      h("div", { class: "fight-stage" },
+        pic ? h("img", { src: pic, alt: "", class: "layer" }) : null,
+        h("div", { class: `creature cr-${f.creatureId.slice(3)} ${veil ? "veil" : ""}`, "aria-hidden": "true" }, h("i"), h("i")),
+        h("span", { class: "stage-tag" }, "2D stand-in over a photo. Not AR.")),
+      h("h3", {}, cr.name), h("p", { class: "muted small" }, cr.description ?? ""),
+      bar("Its integrity", f.integrity, f.maxIntegrity, "foe"),
+      bar("Your resolve", f.resolve, f.maxResolve, "you"),
+      h("p", { class: "small" }, `Turn ${f.turn + 1}. Weakness: ${f.identified ? spellName(cr.weakness) : "unknown (identify it through the Veil or with the codex)"}. Banish once integrity is ${threshold} or less.`,
+        f.wardReady ? " Watch ready." : "", f.lanternLit ? " Lantern lit." : "", gear.includes("it.disruptor") ? ` Disruptor charges: ${f.disruptorCharges}.` : ""),
+      h("div", { class: "row wrap" },
+        h("button", { class: "btn", onclick: () => act({ type: "CONFRONT", move: { kind: "strike" } }) }, "Strike"),
+        h("button", { class: "btn ghost", onclick: () => act({ type: "CONFRONT", move: { kind: "defend" } }) }, "Defend"),
+        h("button", { class: "btn ghost", onclick: () => act({ type: "CONFRONT", move: { kind: "identify" } }) }, "Identify weakness"),
+        h("button", { class: "btn ghost", onclick: () => act({ type: "VEIL", on: !veil }) }, veil ? "Lift Spectacles" : "Lower Spectacles"),
+        h("button", { class: `btn ${f.integrity <= threshold ? "" : "ghost"}`, onclick: () => act({ type: "CONFRONT", move: { kind: "banish" } }) }, "Banish"),
+        h("button", { class: "btn ghost", onclick: () => act({ type: "CONFRONT", move: { kind: "retreat" } }) }, "Retreat (free)")),
+      h("div", { class: "row wrap" }, h("span", { class: "lbl" }, "Spells"), spells(c2).map((sp) => h("button", { class: "btn small ghost", onclick: () => act({ type: "CONFRONT", move: { kind: "cast", spell: sp.id } }) }, sp.name))),
+      h("div", { class: "row wrap" }, h("span", { class: "lbl" }, "Equipment"), ["it.lantern", "it.disruptor", "it.codex"].filter((i) => gear.includes(i)).map((i) => h("button", { class: "btn small ghost", onclick: () => act({ type: "CONFRONT", move: { kind: "item", item: i } }) }, itemName(i))),
+        ["it.lantern", "it.disruptor", "it.codex"].some((i) => gear.includes(i)) ? null : h("span", { class: "muted small" }, "None that helps here yet."))));
+  } else {
+    const sel = h("select", { "aria-label": "Creature" }, creatures(c2).map((x) => h("option", { value: x.id, selected: x.id === practicePick }, `${x.name}${(s.bestiary ?? []).includes(x.id) ? " (banished before)" : ""}`))) as HTMLSelectElement;
+    sel.addEventListener("change", () => { practicePick = sel.value; });
+    parts.push(h("div", { class: "panel" }, h("h3", {}, "Practice confrontation"),
+      h("p", { class: "muted small" }, "Always optional. Turn-based, so there's no hurry. Retreating, running out of resolve or walking away never costs anything."),
+      h("div", { class: "row wrap" }, sel, h("button", { class: "btn", onclick: () => act({ type: "CONFRONT_START", creatureId: sel.value }) }, "Begin"),
+        h("button", { class: "btn small ghost", onclick: () => act({ type: "DEV_CREATURE", creatureId: sel.value }) }, "Dev: summon"))));
+  }
+  parts.push(h("div", { class: "map-layout" },
+    h("div", { class: "panel" }, h("h3", {}, "Equipment and shop"),
+      h("p", { class: "muted small" }, `You have ${s.ledger.sovereigns} sovereigns. They're fictional and only come from walking and play.`),
+      h("ul", { class: "shop" }, items(c2).map((it) => h("li", {},
+        h("div", {}, h("strong", {}, it.name), h("div", { class: "muted small" }, it.description)),
+        gear.includes(it.id) ? (it.id === "it.compass" ? h("button", { class: "btn small", onclick: () => act({ type: "COMPASS" }) }, "Read") : h("span", { class: "tag ready" }, "Owned"))
+          : h("button", { class: "btn small", disabled: s.ledger.sovereigns < it.price, onclick: () => act({ type: "BUY", itemId: it.id }) }, `Buy · ${it.price}`)))),
+      lastCompass ? h("p", { class: "notice" }, lastCompass.text) : null,
+      h("button", { class: "btn small ghost", onclick: () => act({ type: "DEV_GRANT", itemId: "all" }) }, "Dev: unlock everything")),
+    h("div", { class: "panel" }, h("h3", {}, "Combat balance (developer)"),
+      h("p", { class: "muted small" }, "Changes go through the rules engine, so they replay exactly. Using them marks this save as a developer save."),
+      (Object.keys(DEFAULT_TUNING) as (keyof CombatTuning)[]).map((k) => {
+        const [lo, hi] = TUNING_LIMITS[k];
+        const inp = h("input", { type: "number", min: lo, max: hi, value: tn[k], "aria-label": k, class: "num-in" }) as HTMLInputElement;
+        inp.addEventListener("change", () => act({ type: "DEV_TUNE", key: k, value: Math.round(Number(inp.value)) }));
+        return h("label", { class: "row" }, h("span", { class: "lbl" }, TUNE_LABEL[k]), inp);
+      }),
+      h("button", { class: "btn small ghost", onclick: () => act({ type: "DEV_TUNE", key: "reset", value: null }) }, "Reset balance"),
+      h("h3", {}, "Bestiary"), (s.bestiary ?? []).length ? h("ul", {}, (s.bestiary ?? []).map((b) => h("li", {}, creatureName(b)))) : h("p", { class: "muted small" }, "Nothing banished yet."))));
+  parts.push(logPanel());
+  return h("section", {}, parts);
+}
+const TUNE_LABEL: Record<keyof CombatTuning, string> = {
+  resolve: "Your resolve", strike: "Strike damage", spellHit: "Spell on weakness", spellMiss: "Other spells", disruptor: "Disruptor damage",
+  defendPct: "Defend cuts blow %", lanternPct: "Lantern cuts blow %", banishAtPct: "Banish at integrity %", attackPct: "Creature attack %",
+};
 
 function viewPlaytest() {
   const s = game.state;
@@ -717,7 +842,7 @@ function render() {
   const r = route();
   const app = document.getElementById("app")!;
   const focusedId = (document.activeElement as HTMLElement | null)?.getAttribute("aria-label");
-  const view = r === "lab" ? viewLab() : r === "map" ? viewMap() : r === "scene" ? viewScene() : r === "optics" ? viewOptics() : r === "journal" ? viewJournal() : r === "ledger" ? viewLedger() : r === "playtest" ? viewPlaytest() : viewProfile();
+  const view = r === "lab" ? viewLab() : r === "map" ? viewMap() : r === "scene" ? viewScene() : r === "optics" ? viewOptics() : r === "kit" ? viewKit() : r === "journal" ? viewJournal() : r === "ledger" ? viewLedger() : r === "playtest" ? viewPlaytest() : viewProfile();
   const busy = game.state.scene || game.state.dialogue || game.state.explore?.cs.pendingPuzzles.length || game.state.explore?.cs.pendingDialogues.length;
   app.replaceChildren(
     h("header", {},

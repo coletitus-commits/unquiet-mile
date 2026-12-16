@@ -1,6 +1,7 @@
 // Simulated position, fix quality, safety and distance credit (spec Q10-Q12).
 // Nothing here reads a real sensor. Every metre credited is tagged SIMULATED_WEB.
 
+import { interruptOnMove } from "./mechanics";
 import { activeCase, emit, encounterEligible, recordVisit, tick, type Ctx } from "./casework";
 import { explorationProgress } from "./exploration";
 import { localDate, secondsBetween } from "./time";
@@ -177,6 +178,7 @@ export function teleportTo(ctx: Ctx, xMm: number, yMm: number, routeId: string |
     s.scene = null;
   }
   if (s.veil?.state === "VEIL") { s.veil.state = "WAKING"; ctx.events.push({ type: "VEIL_EXITED", lens: s.veil.lensId, reason: "moved" }); }
+  interruptOnMove(ctx, "moved");
   l.xMm = xMm; l.yMm = yMm; l.routeId = routeId; l.routeOffsetMm = offsetMm;
   l.stationary = true;
   l.safe = null;

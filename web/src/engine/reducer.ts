@@ -11,6 +11,7 @@ import { emit } from "./casework";
 import { isValidZone, secondsBetween } from "./time";
 import { metresToMm } from "./units";
 import { isSpontaneous, newExploreState } from "./exploration";
+import { afterDistance, buy, compass, confront, grant, interruptOnMove, resetMechanic, setCommitment, setLeague, setTuning, startFight } from "./mechanics";
 import { FUNCTIONAL_LENSES, GameError, LENSES, type Action, type Json, type Scope } from "./types";
 
 export const CASE_CLOSE_AWARD = 50;
@@ -87,7 +88,9 @@ function reduceInner(ctx: Ctx, a: Action) {
     }
     case "WALK": {
       const m = finite(a.meters, 0.001, MAX_WALK_M, "meters");
+      interruptOnMove(ctx, "moving");
       walkAlongRoute(ctx, metresToMm(m));
+      afterDistance(ctx);
       return;
     }
     case "WALK_TO": {
@@ -98,7 +101,9 @@ function reduceInner(ctx: Ctx, a: Action) {
       if (i < 0) throw new GameError(ctx.bundle.sim.waypoints.has(a.waypointId) ? "E_OFF_ROUTE" : "E_UNKNOWN_ID", a.waypointId);
       const delta = r.offsetsMm[i] - l.routeOffsetMm;
       if (delta === 0) throw new GameError("E_INVALID_ACTION", "already there");
+      interruptOnMove(ctx, "moving");
       walkAlongRoute(ctx, delta);
+      afterDistance(ctx);
       return;
     }
     case "TELEPORT": {
@@ -143,6 +148,7 @@ function reduceInner(ctx: Ctx, a: Action) {
         ctx.events.push({ type: "SCENE_SUSPENDED", encounterId: s.scene.encounterId, reason: "moving" });
         s.scene = null;
       }
+      if (a.value !== true && a.key === "stationary") interruptOnMove(ctx, "moving");
       if (a.value !== true && (a.key === "stationary" || a.key === "safe") && s.veil?.state === "VEIL") {
         s.veil.state = "WAKING";
         ctx.events.push({ type: "VEIL_EXITED", lens: s.veil.lensId, reason: a.key === "stationary" ? "moving" : "unsafe" });
@@ -534,6 +540,15 @@ function reduceInner(ctx: Ctx, a: Action) {
       emit({ ...ctx, scope: "explore" }, { type: "ANOMALY_SPAWNED", encounterId: a.encounterId, bucket: ex.bucketIndex, forced: true });
       return;
     }
+    case "BUY": buy(ctx, a.itemId); return;
+    case "COMPASS": compass(ctx); return;
+    case "CONFRONT_START": startFight(ctx, a.creatureId, false); return;
+    case "DEV_CREATURE": startFight(ctx, a.creatureId, true); return;
+    case "CONFRONT": confront(ctx, a.move); return;
+    case "COMMITMENT": setCommitment(ctx, a.weeklyM); return;
+    case "LEAGUE": setLeague(ctx, a.on); return;
+    case "DEV_GRANT": grant(ctx, a.itemId); return;
+    case "DEV_TUNE": setTuning(ctx, a.key, a.value); return;
     case "DEV_RESET": {
       s.bypassUsed = true;
       switch (a.experiment) {
@@ -561,6 +576,9 @@ function reduceInner(ctx: Ctx, a: Action) {
           break;
         case "spectacles":
           delete s.veil;
+          break;
+        case "gear": case "combat": case "commitment": case "league":
+          resetMechanic(ctx, a.experiment);
           break;
         case "case":
           s.case = null;

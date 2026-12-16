@@ -41,8 +41,19 @@ export const COMMANDS: CommandHelp[] = [
   { usage: "exploration on|off", does: "Free exploration: let walking surface anomalies" },
   { usage: "dismiss", does: "Dismiss the waiting anomaly without penalty" },
   { usage: "... @explore | @case", does: "Suffix for encounter/talk/skip/puzzle/hint: which content to address" },
+  { usage: "buy <itemId>", does: "Buy equipment with sovereigns (fictional currency)" },
+  { usage: "compass", does: "Read the brass compass: nearest public place, or a waiting anomaly" },
+  { usage: "confront <creatureId>", does: "Start a practice confrontation (needs a safe stop; always optional)" },
+  { usage: "strike | defend | identify | banish | retreat", does: "Confrontation moves. Retreat is always free" },
+  { usage: "cast <spellId>", does: "Cast a spell in a confrontation" },
+  { usage: "use <itemId>", does: "Use equipment in a confrontation (lantern, disruptor, codex)" },
+  { usage: "commit <metres>|off", does: "Set or clear your own weekly walking commitment" },
+  { usage: "league on|off", does: "Join or leave the rival league (fictional rivals)" },
   { usage: "dev spawn <encounterId>", does: "DEBUG: spawn an anomaly here (pays no rewards, flags the save)" },
-  { usage: "dev reset exploration|location|ledger|spectacles|case", does: "DEBUG: reset one experiment (flags the save)" },
+  { usage: "dev creature <creatureId>", does: "DEBUG: summon a creature (flags the save)" },
+  { usage: "dev grant <itemId>|all", does: "DEBUG: unlock equipment (flags the save)" },
+  { usage: "dev tune <key> <value>|reset", does: "DEBUG: change combat balance (flags the save)" },
+  { usage: "dev reset exploration|location|ledger|spectacles|gear|combat|commitment|league|case", does: "DEBUG: reset one experiment (flags the save)" },
 ];
 
 const ID = /^[a-z][a-z0-9-]*(\.[a-z0-9-]+)+$/;
@@ -157,14 +168,29 @@ function parseTokens(t: string[]): Parsed {
     case "veil": arity(t, 2); if (a1 !== "on" && a1 !== "off") throw new GameError("E_BAD_ARGUMENT", "on|off"); return act({ type: "VEIL", on: a1 === "on" });
     case "lens": arity(t, 2); return act({ type: "LENS", lensId: a1 as "observer" });
     case "dismiss": arity(t, 1); return act({ type: "DISMISS_ANOMALY" });
+    case "buy": arity(t, 2); return act({ type: "BUY", itemId: id(a1, "itemId") });
+    case "compass": arity(t, 1); return act({ type: "COMPASS" });
+    case "confront": arity(t, 2); return act({ type: "CONFRONT_START", creatureId: id(a1, "creatureId") });
+    case "strike": case "defend": case "identify": case "banish": case "retreat":
+      arity(t, 1); return act({ type: "CONFRONT", move: { kind: t[0] } as { kind: "strike" } });
+    case "cast": arity(t, 2); return act({ type: "CONFRONT", move: { kind: "cast", spell: id(a1, "spellId") } });
+    case "use": arity(t, 2); return act({ type: "CONFRONT", move: { kind: "item", item: id(a1, "itemId") } });
+    case "commit": arity(t, 2); return act({ type: "COMMITMENT", weeklyM: a1 === "off" ? null : num(a1, "metres") });
+    case "league": arity(t, 2); if (a1 !== "on" && a1 !== "off") throw new GameError("E_BAD_ARGUMENT", "on|off"); return act({ type: "LEAGUE", on: a1 === "on" });
     case "dev":
       if (a1 === "spawn") { arity(t, 3); return act({ type: "DEV_SPAWN", encounterId: id(a2, "encounterId") }); }
+      if (a1 === "creature") { arity(t, 3); return act({ type: "DEV_CREATURE", creatureId: id(a2, "creatureId") }); }
+      if (a1 === "grant") { arity(t, 3); return act({ type: "DEV_GRANT", itemId: a2 === "all" ? "all" : id(a2, "itemId") }); }
+      if (a1 === "tune") {
+        if (a2 === "reset") { arity(t, 3); return act({ type: "DEV_TUNE", key: "reset", value: null }); }
+        arity(t, 4); return act({ type: "DEV_TUNE", key: String(a2), value: num(t[3], "value") });
+      }
       if (a1 === "reset") {
         arity(t, 3);
-        if (!["exploration", "location", "ledger", "spectacles", "case"].includes(a2)) throw new GameError("E_BAD_ARGUMENT", "experiment");
+        if (!["exploration", "location", "ledger", "spectacles", "gear", "combat", "commitment", "league", "case"].includes(a2)) throw new GameError("E_BAD_ARGUMENT", "experiment");
         return act({ type: "DEV_RESET", experiment: a2 as "case" });
       }
-      throw new GameError("E_BAD_ARGUMENT", "dev spawn|reset");
+      throw new GameError("E_BAD_ARGUMENT", "dev spawn|creature|grant|tune|reset");
   }
   throw new GameError("E_INVALID_ACTION", "unknown command");
 }

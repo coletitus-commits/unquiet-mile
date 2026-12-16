@@ -197,6 +197,13 @@ export interface GameState {
   case: CaseState | null;
   explore?: ExploreState;
   veil?: VeilState;
+  /** Increment 4 sandbox mechanics. All absent until used. */
+  gear?: { owned: string[] };
+  fight?: import("./mechanics").FightState;
+  tuning?: Partial<import("./mechanics").CombatTuning>;
+  bestiary?: string[];
+  commitment?: { weeklyM: number; paidWeeks: string[] };
+  league?: { on: boolean; letters: import("./mechanics").LeagueLetter[]; passed: string[] };
   /** Set once any developer override is used; such saves are excluded from normal validation. */
   bypassUsed?: boolean;
   scene: SceneState | null;
@@ -241,8 +248,17 @@ export type Action =
   | { type: "VEIL"; on: boolean }
   | { type: "LENS"; lensId: LensId }
   | { type: "DISMISS_ANOMALY" }
+  | { type: "BUY"; itemId: string }
+  | { type: "COMPASS" }
+  | { type: "CONFRONT_START"; creatureId: string }
+  | { type: "CONFRONT"; move: import("./mechanics").Move }
+  | { type: "COMMITMENT"; weeklyM: number | null }
+  | { type: "LEAGUE"; on: boolean }
   | { type: "DEV_SPAWN"; encounterId: string }
-  | { type: "DEV_RESET"; experiment: "exploration" | "location" | "ledger" | "spectacles" | "case" };
+  | { type: "DEV_CREATURE"; creatureId: string }
+  | { type: "DEV_GRANT"; itemId: string }
+  | { type: "DEV_TUNE"; key: string; value: number | null }
+  | { type: "DEV_RESET"; experiment: "exploration" | "location" | "ledger" | "spectacles" | "gear" | "combat" | "commitment" | "league" | "case" };
 
 export interface ActionRequest {
   actionId?: string;

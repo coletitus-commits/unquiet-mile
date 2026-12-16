@@ -413,6 +413,20 @@ export function loadBundle(input: BundleInput, opts: LoadOptions = {}): Bundle {
       const bucketM = Number(sb.bucketM ?? 250), cooldownH = Number(sb.cooldownH ?? 24);
       if (!(bucketM >= 10 && bucketM <= 10_000)) bad("E_BAD_VALUE", "sandbox.bucketM");
       if (!(cooldownH >= 0 && cooldownH <= 24 * 30)) bad("E_BAD_VALUE", "sandbox.cooldownH");
+      const ids = new Set<string>();
+      const uniq = (id: unknown, path: string, re: RegExp) => {
+        if (typeof id !== "string" || !re.test(id)) bad("E_BAD_ID", path, String(id));
+        else if (ids.has(id)) bad("E_DUPLICATE_ID", path, id);
+        else ids.add(id);
+      };
+      arr(sb.items).forEach((it: Json, i: number) => { uniq(it?.id, `sandbox.items[${i}]`, /^it\.[a-z0-9-]+$/); if (!(Number.isInteger(it?.price) && it.price >= 0)) bad("E_BAD_VALUE", `sandbox.items[${i}].price`); });
+      arr(sb.spells).forEach((x: Json, i: number) => uniq(x?.id, `sandbox.spells[${i}]`, /^sp\.[a-z0-9-]+$/));
+      arr(sb.creatures).forEach((c: Json, i: number) => {
+        uniq(c?.id, `sandbox.creatures[${i}]`, /^cr\.[0-9]{3}$/);
+        if (!(Number.isInteger(c?.integrity) && c.integrity > 0) || !(Number.isInteger(c?.attack) && c.attack >= 0)) bad("E_BAD_VALUE", `sandbox.creatures[${i}]`);
+        if (!arr(sb.spells).some((x: Json) => x?.id === c?.weakness)) bad("E_MISSING_REF", `sandbox.creatures[${i}].weakness`, c?.weakness);
+      });
+      arr(sb.league?.rivals).forEach((r: Json, i: number) => { uniq(r?.id, `sandbox.league.rivals[${i}]`, /^rv\.[0-9]{3}$/); if (!(Number(r?.weeklyM) > 0)) bad("E_BAD_VALUE", `sandbox.league.rivals[${i}].weeklyM`); });
       sandbox = { json: sb, fingerprint: digest(sb), explorePackId: sb.explorationPack, spontaneous, bucketMm: Math.round(bucketM * 1000), cooldownS: Math.round(cooldownH * 3600) };
     }
   }

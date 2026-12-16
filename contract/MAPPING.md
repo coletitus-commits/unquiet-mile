@@ -94,3 +94,10 @@ All optional. Defaults keep every v1 package behaving exactly as it does today.
    unsafe or moving lifts them. Lifting is always allowed. Changing lens is always allowed. Nine lens IDs
    are accepted; only `observer`, `victorian` and `cipher` have reveal rules, the others are look-only.
    Visual settings (transition, fog, grain, tint) are presentation only and never enter the save or trace.
+8. **Increment 4 sandbox mechanics (sandbox.json, kit v1.1 draft).** `items[]`, `spells[]`, `creatures[]`,
+   `combat` (balance), `commitment` and `league.rivals[]`. Confrontations are turn-based, deterministic
+   (no randomness) and need a safe stop; retreat, running out of resolve or moving end them with no
+   penalty. Banishing pays once per creature. Your own weekly commitment pays a bonus once per week and
+   missing it costs nothing. Rivals accrue their weekly distance evenly over the week (distance, never
+   speed); passing one sends one letter per rival per week. Combat balance changes are `DEV_TUNE`
+   actions, so they replay exactly and flag the save as a developer save.
