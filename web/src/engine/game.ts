@@ -7,6 +7,7 @@ import type { Bundle } from "./packages";
 import { reduce } from "./reducer";
 import { positionOnRoute, updateProximity } from "./sim";
 import { isValidZone } from "./time";
+import { newExploreState } from "./exploration";
 import {
   GameError, RULES_VERSION, SCHEMA_VERSION,
   type Action, type ActionRequest, type ActionResult, type GameState, type TraceEntry, type TraceHeader,
@@ -22,6 +23,7 @@ export function packageList(bundle: Bundle) {
     { id: bundle.worldId, version: bundle.worldVersion, fingerprint: bundle.worldFingerprint },
     ...[...bundle.cases.values()].map((c) => ({ id: c.id, version: c.version, fingerprint: c.fingerprint })),
     { id: bundle.sim.id, version: String(bundle.sim.json.formatVersion), fingerprint: bundle.sim.fingerprint },
+    ...(bundle.sandbox ? [{ id: "sandbox", version: String(bundle.sandbox.json.formatVersion), fingerprint: bundle.sandbox.fingerprint }] : []),
   ].sort((a, b) => (a.id < b.id ? -1 : 1));
 }
 
@@ -56,6 +58,8 @@ export function initialState(bundle: Bundle, opts: NewGameOptions = {}): GameSta
     dialogue: null,
     appliedActions: {},
   };
+  const explore = newExploreState(bundle, s);
+  if (explore) s.explore = explore;
   const ctx: Ctx = { bundle, s, events: [] };
   const p = positionOnRoute(ctx, route.id, offset);
   s.location.xMm = p.xMm;
@@ -127,7 +131,7 @@ export class Game {
       }
     }
     this.trace.push({
-      actionId, action: r.action, origin: "SIMULATED_WEB", bypass: false, now: this.state.clock.now, ok: result.ok,
+      actionId, action: r.action, origin: r.action.type.startsWith("DEV_") ? "DEBUG_OVERRIDE" : "SIMULATED_WEB", bypass: r.action.type.startsWith("DEV_"), now: this.state.clock.now, ok: result.ok,
       duplicate: false, revisionBefore: result.revisionBefore, revisionAfter: result.revisionAfter, errorCode: result.errorCode,
       events: result.events, stateDigest: result.stateDigest,
     });
@@ -172,19 +176,21 @@ export class Game {
   }
 
   /** Re-runs a trace from a clean start and reports whether every digest matches. */
-  static replay(bundle: Bundle, jsonl: string): { ok: boolean; game: Game; firstMismatch: number | null } {
+  /** `ok` means every digest matched. `bypass` flags a trace that used developer overrides: it can be
+   *  replayed, but it never counts as a normal validation run. */
+  static replay(bundle: Bundle, jsonl: string): { ok: boolean; bypass: boolean; game: Game; firstMismatch: number | null } {
     const lines = jsonl.trim().split("\n").map((l) => JSON.parse(l));
     const header = lines[0] as TraceHeader;
     if (header.format !== "unquiet-mile-trace") throw new GameError("E_SAVE_MALFORMED", "trace");
     if (canonicalJson(header.packages) !== canonicalJson(packageList(bundle))) throw new GameError("E_SAVE_VERSION", "packages");
     const game = new Game(bundle, undefined, { seed: header.seed, clock: header.startClock, zone: header.zone, build: header.build });
-    if (game.digest() !== header.startDigest) return { ok: false, game, firstMismatch: 0 };
+    const bypass = lines.slice(1).some((t: TraceEntry) => t.bypass);
+    if (game.digest() !== header.startDigest) return { ok: false, bypass, game, firstMismatch: 0 };
     for (let i = 1; i < lines.length; i++) {
       const t = lines[i] as TraceEntry;
-      if (t.bypass) return { ok: false, game, firstMismatch: i };
       const res = game.step({ actionId: t.actionId, action: t.action });
-      if (res.stateDigest !== t.stateDigest || res.ok !== t.ok || res.errorCode !== t.errorCode) return { ok: false, game, firstMismatch: i };
+      if (res.stateDigest !== t.stateDigest || res.ok !== t.ok || res.errorCode !== t.errorCode) return { ok: false, bypass, game, firstMismatch: i };
     }
-    return { ok: true, game, firstMismatch: null };
+    return { ok: true, bypass, game, firstMismatch: null };
   }
 }

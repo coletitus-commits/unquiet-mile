@@ -1,7 +1,8 @@
 // Simulated position, fix quality, safety and distance credit (spec Q10-Q12).
 // Nothing here reads a real sensor. Every metre credited is tagged SIMULATED_WEB.
 
-import { activeCase, encounterEligible, recordVisit, tick, type Ctx } from "./casework";
+import { activeCase, emit, encounterEligible, recordVisit, tick, type Ctx } from "./casework";
+import { explorationProgress } from "./exploration";
 import { localDate, secondsBetween } from "./time";
 import { distanceEntitlement } from "./units";
 import { GameError, QUALIFYING_ACTIVITIES, type GameState } from "./types";
@@ -76,9 +77,16 @@ export function updateProximity(ctx: Ctx) {
 }
 
 export function hasEligibleEncounterAt(ctx: Ctx, place: string): boolean {
-  const c = activeCase(ctx);
-  if (!c) return false;
-  for (const en of c.def.encounters.values()) if (en.place === place && encounterEligible(ctx, c.def, c.cs, en)) return true;
+  const spontaneous = new Set(ctx.bundle.sandbox?.spontaneous ?? []);
+  for (const scope of ["case", "explore"] as const) {
+    const c = activeCase(ctx, scope);
+    if (!c) continue;
+    if (scope === "explore" && !ctx.s.explore?.on) continue;
+    for (const en of c.def.encounters.values()) {
+      if (scope === "explore" && spontaneous.has(en.id)) continue;
+      if (en.place === place && encounterEligible(ctx, c.def, c.cs, en)) return true;
+    }
+  }
   return false;
 }
 
@@ -146,6 +154,7 @@ export function walkAlongRoute(ctx: Ctx, requestMm: number): number {
     refreshFix(s);
     ctx.atMm = walked;
     creditDistance(ctx, step);
+    explorationProgress(ctx, step);
     updateProximity(ctx);
     tick(ctx);
   }

@@ -1,0 +1,25 @@
+{
+  "format": "unquiet-mile-sandbox",
+  "formatVersion": 1,
+  "world": "world.sandbox",
+  "explorationPack": "case.sandbox-explore",
+  "spontaneous": [
+    "en.010",
+    "en.011",
+    "en.012",
+    "en.013"
+  ],
+  "bucketM": 250,
+  "cooldownH": 24,
+  "titles": {
+    "en.001": "The self-lighting lamp",
+    "en.002": "The footpath gargoyle",
+    "en.003": "The river that looks back",
+    "en.004": "The puzzle steps",
+    "en.005": "The Sealed Yard",
+    "en.010": "A pale light",
+    "en.011": "A dropped calling card",
+    "en.012": "The Riddling Cat",
+    "en.013": "A doorway that wasn't there"
+  }
+}

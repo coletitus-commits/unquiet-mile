@@ -32,3 +32,16 @@ game.step(parseCommand("case start case.qa-001").action);
 game.step({ actionId: "run-1", action: { type: "WALK", meters: 300 }, expectedRevision: 1 });
 game.traceJsonl();   // header line, then one line per action: IDs and numbers only
 ```
+
+## Mechanics Sandbox (browser)
+
+`npm run dev` serves the sandbox UI. `npm run build` writes a static site to `dist/` with relative paths,
+so it works from GitHub Pages or any private host. It loads only `contract/fixtures/sandbox/`: a fictional
+test world, a lab chart and an exploration pack (kit v1.1 draft, `cover.kind: "exploration"`). It has no
+cases and no story.
+
+- **Free exploration:** each 250 m of simulated distance may surface one anomaly. The pick is a seeded
+  SHA-256, there is at most one waiting at a time, each anomaly has a 24 h cooldown, and you can
+  dismiss one at no cost.
+- **Developer controls:** these are flagged in the trace (`bypass: true`, origin `DEBUG_OVERRIDE`) and
+  pay no rewards.

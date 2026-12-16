@@ -6,7 +6,7 @@ import type { Bundle, CaseDef } from "./packages";
 import { sha256U32 } from "./sha256";
 import { dayNumber, localDate } from "./time";
 import { kitMetresToMm } from "./units";
-import { GameError, type CaseState, type GameEvent, type GameState, type Json } from "./types";
+import { GameError, type CaseState, type GameEvent, type GameState, type Json, type Scope } from "./types";
 
 export interface Ctx {
   bundle: Bundle;
@@ -14,6 +14,8 @@ export interface Ctx {
   events: GameEvent[];
   /** Cumulative distance walked inside the current action, so events can be ordered by it. */
   atMm?: number;
+  /** Content scope the current step addresses. Defaults to the case. */
+  scope?: Scope;
 }
 
 const INTENSITIES = ["gentle", "standard", "intense"];
@@ -36,8 +38,9 @@ function only(o: Json): [string, Json] | null {
   return k.length === 1 ? [k[0], o[k[0]]] : null;
 }
 
-function emit(ctx: Ctx, e: GameEvent) {
+export function emit(ctx: Ctx, e: GameEvent) {
   if (ctx.atMm !== undefined) e.atMm = ctx.atMm;
+  if (ctx.scope === "explore") e.scope = "explore";
   ctx.events.push(e);
 }
 
@@ -53,7 +56,12 @@ export function newCaseState(caseId: string, s: GameState): CaseState {
   };
 }
 
-export function activeCase(ctx: Ctx): { def: CaseDef; cs: CaseState } | null {
+export function activeCase(ctx: Ctx, scope: Scope = ctx.scope ?? "case"): { def: CaseDef; cs: CaseState } | null {
+  if (scope === "explore") {
+    const ex = ctx.s.explore;
+    const def = ex ? ctx.bundle.cases.get(ex.packId) : undefined;
+    return ex && def ? { def, cs: ex.cs } : null;
+  }
   const cs = ctx.s.case;
   if (!cs || cs.status !== "active") return null;
   const def = ctx.bundle.cases.get(cs.caseId);
@@ -63,7 +71,7 @@ export function activeCase(ctx: Ctx): { def: CaseDef; cs: CaseState } | null {
 
 export function requireCase(ctx: Ctx): { def: CaseDef; cs: CaseState } {
   const c = activeCase(ctx);
-  if (!c) throw new GameError(ctx.s.case?.status === "closed" ? "E_CASE_CLOSED" : "E_NO_CASE");
+  if (!c) throw new GameError(ctx.scope === "explore" ? "E_NOT_AVAILABLE" : ctx.s.case?.status === "closed" ? "E_CASE_CLOSED" : "E_NO_CASE");
   return c;
 }
 
@@ -195,6 +203,8 @@ function applyOne(ctx: Ctx, def: CaseDef, cs: CaseState, e: Json) {
     case "sendLetter": sendLetter(ctx, def, cs, v); break;
     case "startDialogue": {
       const d = def.dialogues.get(v);
+      // Exploration conversations can be had again; node effects still apply only once (memory, no farming).
+      if (d && ctx.scope === "explore" && cs.dialoguesDone.includes(v) && !cs.pendingDialogues.includes(v)) removeFrom(cs.dialoguesDone, v);
       if (!d || cs.dialoguesDone.includes(v) || cs.pendingDialogues.includes(v)) return;
       if (ctx.s.profile.gameplayMode === "detective") {
         cs.pendingDialogues.push(v);
@@ -261,9 +271,17 @@ function openConclusion(ctx: Ctx, def: CaseDef, cs: CaseState) {
 
 /** Fires everything whose conditions now hold, until nothing changes. Ordered by package order, like Android. */
 export function tick(ctx: Ctx) {
-  const c = activeCase(ctx);
-  if (!c) return;
-  const { def, cs } = c;
+  const prev = ctx.scope;
+  for (const scope of ["case", "explore"] as const) {
+    const c = activeCase(ctx, scope);
+    if (!c) continue;
+    ctx.scope = scope;
+    tickScope(ctx, c.def, c.cs);
+  }
+  ctx.scope = prev;
+}
+
+function tickScope(ctx: Ctx, def: CaseDef, cs: CaseState) {
   for (let pass = 0; pass < 200; pass++) {
     let changed = false;
     for (const ch of def.chapters) {
@@ -321,13 +339,18 @@ export function encounterEligible(ctx: Ctx, def: CaseDef, cs: CaseState, en: Jso
 }
 
 export function recordVisit(ctx: Ctx, place: string) {
-  const c = activeCase(ctx);
-  if (!c) return;
-  const v = c.cs.visits[place] ?? { count: 0, lastAt: null };
-  v.count += 1;
-  v.lastAt = ctx.s.clock.now;
-  c.cs.visits[place] = v;
-  emit(ctx, { type: "VISIT_RECORDED", place, count: v.count });
+  const prev = ctx.scope;
+  for (const scope of ["case", "explore"] as const) {
+    const c = activeCase(ctx, scope);
+    if (!c) continue;
+    ctx.scope = scope;
+    const v = c.cs.visits[place] ?? { count: 0, lastAt: null };
+    v.count += 1;
+    v.lastAt = ctx.s.clock.now;
+    c.cs.visits[place] = v;
+    emit(ctx, { type: "VISIT_RECORDED", place, count: v.count });
+  }
+  ctx.scope = prev;
 }
 
 export function completeEncounter(ctx: Ctx, def: CaseDef, cs: CaseState, id: string, via: "live" | "fallback" | "remote") {

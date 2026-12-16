@@ -17,6 +17,19 @@ export function fixtureInput(): BundleInput {
   };
 }
 
+export function sandboxInput(): BundleInput {
+  return {
+    world: read("sandbox/world.json"),
+    cases: [{ cover: read("sandbox/explore-pack/cover.json"), case: read("sandbox/explore-pack/case.json") }],
+    sim: read("sandbox/sim.json"),
+    sandbox: read("sandbox/sandbox.json"),
+  };
+}
+
+export function sandboxGame(seed?: number): Game {
+  return new Game(loadBundle(sandboxInput(), { publicFixtureOnly: true }), undefined, seed === undefined ? {} : { seed });
+}
+
 export function bundle() {
   return loadBundle(fixtureInput(), { publicFixtureOnly: true });
 }

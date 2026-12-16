@@ -36,6 +36,11 @@ export const COMMANDS: CommandHelp[] = [
   { usage: "hint <puzzleId>", does: "Reveal the next hint" },
   { usage: "pin <statementId>", does: "Pin a claim or fact as a hypothesis" },
   { usage: "theory q.01=a.002 q.02=a.004 cite ev.002 [ev.001 ...]", does: "Submit the final theory" },
+  { usage: "exploration on|off", does: "Free exploration: let walking surface anomalies" },
+  { usage: "dismiss", does: "Dismiss the waiting anomaly without penalty" },
+  { usage: "... @explore | @case", does: "Suffix for encounter/talk/skip/puzzle/hint: which content to address" },
+  { usage: "dev spawn <encounterId>", does: "DEBUG: spawn an anomaly here (pays no rewards, flags the save)" },
+  { usage: "dev reset exploration|location|ledger|case", does: "DEBUG: reset one experiment (flags the save)" },
 ];
 
 const ID = /^[a-z][a-z0-9-]*(\.[a-z0-9-]+)+$/;
@@ -65,6 +70,19 @@ export type Parsed = { kind: "action"; action: Action } | { kind: "query"; query
 
 export function parseCommand(line: string): Parsed {
   const t = line.trim().split(/\s+/).filter(Boolean);
+  let scope: "case" | "explore" | undefined;
+  if (t.length > 1 && (t[t.length - 1] === "@explore" || t[t.length - 1] === "@case")) scope = t.pop()!.slice(1) as "case";
+  const p = parseTokens(t);
+  if (scope) {
+    if (p.kind !== "action" || !["OPEN_ENCOUNTER", "OPEN_DIALOGUE", "SKIP_DIALOGUE", "PUZZLE", "HINT", "SKIP_PUZZLE"].includes(p.action.type)) {
+      throw new GameError("E_BAD_ARGUMENT", "@scope not valid here");
+    }
+    (p.action as { scope?: string }).scope = scope;
+  }
+  return p;
+}
+
+function parseTokens(t: string[]): Parsed {
   if (t.length === 0) throw new GameError("E_INVALID_ACTION", "empty");
   const [cmd, a1, a2] = t;
   const act = (action: Action): Parsed => ({ kind: "action", action });
@@ -133,6 +151,16 @@ export function parseCommand(line: string): Parsed {
       }
       return act({ type: "THEORY", answers, cited });
     }
+    case "exploration": arity(t, 2); return act({ type: "EXPLORATION", on: onOff(a1) === true ? true : (onOff(a1) === false ? false : (() => { throw new GameError("E_BAD_ARGUMENT", "on|off"); })()) });
+    case "dismiss": arity(t, 1); return act({ type: "DISMISS_ANOMALY" });
+    case "dev":
+      if (a1 === "spawn") { arity(t, 3); return act({ type: "DEV_SPAWN", encounterId: id(a2, "encounterId") }); }
+      if (a1 === "reset") {
+        arity(t, 3);
+        if (!["exploration", "location", "ledger", "case"].includes(a2)) throw new GameError("E_BAD_ARGUMENT", "experiment");
+        return act({ type: "DEV_RESET", experiment: a2 as "case" });
+      }
+      throw new GameError("E_BAD_ARGUMENT", "dev spawn|reset");
   }
   throw new GameError("E_INVALID_ACTION", "unknown command");
 }

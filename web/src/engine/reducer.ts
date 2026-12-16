@@ -7,9 +7,11 @@ import {
   visibleChoices, type Ctx,
 } from "./casework";
 import { MAX_WALK_M, fixUsable, positionOnRoute, teleportTo, updateProximity, walkAlongRoute } from "./sim";
+import { emit } from "./casework";
 import { isValidZone, secondsBetween } from "./time";
 import { metresToMm } from "./units";
-import { GameError, type Action, type Json } from "./types";
+import { isSpontaneous, newExploreState } from "./exploration";
+import { GameError, type Action, type Json, type Scope } from "./types";
 
 export const CASE_CLOSE_AWARD = 50;
 export const OPTIONAL_ENCOUNTER_AWARD = 20;
@@ -18,7 +20,7 @@ const MAX_ADVANCE_S = 400 * 86_400;
 function award(ctx: Ctx, rewardId: string, amount: number) {
   if (!addSorted(ctx.s.ledger.rewardIds, rewardId)) return;
   ctx.s.ledger.sovereigns += amount;
-  ctx.events.push({ type: "REWARD_POSTED", rewardId, amount });
+  emit(ctx, { type: "REWARD_POSTED", rewardId, amount });
 }
 
 function finite(n: unknown, min: number, max: number, what: string): number {
@@ -46,9 +48,14 @@ export function placeRestricted(ctx: Ctx, place: string): boolean {
   return !p || p.private === true || !b || !b.allowedAccess || !b.reviewed;
 }
 
+function useScope(ctx: Ctx, scope: Scope | undefined) {
+  if (scope !== undefined && scope !== "case" && scope !== "explore") throw new GameError("E_BAD_ARGUMENT", "scope");
+  ctx.scope = scope ?? (activeCase(ctx, "case") || !ctx.s.explore ? "case" : "explore");
+}
+
 export function sceneHotspots(ctx: Ctx): Json[] {
-  const c = activeCase(ctx);
   const sc = ctx.s.scene;
+  const c = sc ? activeCase(ctx, sc.scope ?? "case") : null;
   if (!c || !sc) return [];
   const en = c.def.encounters.get(sc.encounterId);
   const pr = sc.via === "fallback" && en?.fallback ? en.fallback : en?.presentation;
@@ -56,6 +63,18 @@ export function sceneHotspots(ctx: Ctx): Json[] {
 }
 
 export function reduce(ctx: Ctx, a: Action) {
+  reduceInner(ctx, a);
+  // Fictional currency earned in free exploration is paid at once (no case to stage it in).
+  const ex = ctx.s.explore;
+  if (ex && ex.cs.currency > 0) {
+    ctx.s.ledger.sovereigns += ex.cs.currency;
+    emit({ ...ctx, scope: "explore" }, { type: "SOVEREIGNS_AWARDED", amount: ex.cs.currency, source: "exploration" });
+    ex.cs.currency = 0;
+  }
+  ctx.scope = undefined;
+}
+
+function reduceInner(ctx: Ctx, a: Action) {
   const s = ctx.s;
   switch (a.type) {
     // ------------------------------------------------------------ movement and sensors
@@ -175,6 +194,7 @@ export function reduce(ctx: Ctx, a: Action) {
     case "START_CASE": {
       const def = ctx.bundle.cases.get(a.caseId);
       if (!def) throw new GameError("E_UNKNOWN_ID", a.caseId);
+      if (def.cover.kind === "exploration") throw new GameError("E_INVALID_ACTION", "exploration pack");
       if (s.case && s.case.status === "active") throw new GameError("E_CASE_ACTIVE", s.case.caseId);
       if (s.world.completedCases.includes(def.id)) throw new GameError("E_CASE_COMPLETED", def.id);
       for (const req of def.cover.requires ?? []) if (!s.world.completedCases.includes(req)) throw new GameError("E_REQUIRES_CASE", req);
@@ -200,11 +220,28 @@ export function reduce(ctx: Ctx, a: Action) {
 
     // ------------------------------------------------------------ encounters and scenes
     case "OPEN_ENCOUNTER": {
+      useScope(ctx, a.scope);
       const { def, cs } = requireCase(ctx);
       noModal(ctx);
       if (s.dialogue) throw new GameError("E_SCENE_OPEN", "dialogue");
       const en = def.encounters.get(a.encounterId);
       if (!en) throw new GameError("E_UNKNOWN_ID", a.encounterId);
+      if (ctx.scope === "explore" && !s.explore!.on) throw new GameError("E_NOT_AVAILABLE", "exploration off");
+      if (ctx.scope === "explore" && isSpontaneous(ctx, en.id)) {
+        // A spontaneous anomaly surfaces where you are: it needs a safe stop, never a particular place.
+        if (s.explore!.pending?.encounterId !== en.id) throw new GameError("E_NOT_AVAILABLE", en.id);
+        if (a.via === "remote") throw new GameError("E_NO_FALLBACK", en.id);
+        requireSafeStop(ctx);
+        s.scene = { encounterId: en.id, via: a.via, scope: "explore" };
+        emit(ctx, { type: "SCENE_OPENED", encounterId: en.id, via: a.via });
+        const pr0 = a.via === "fallback" && en.fallback ? en.fallback : en.presentation;
+        if ((!Array.isArray(pr0?.hotspots) || pr0.hotspots.length === 0) && (pr0?.type === "letter" || pr0?.type === "audio")) {
+          s.scene = null;
+          completeEncounterWithRewards(ctx, en.id, a.via);
+        }
+        tick(ctx);
+        return;
+      }
       if (!encounterEligible(ctx, def, cs, en)) throw new GameError(cs.encounters.includes(en.id) ? "E_ALREADY_DONE" : "E_NOT_AVAILABLE", en.id);
       const place: string = en.place;
       const restricted = placeRestricted(ctx, place);
@@ -228,8 +265,8 @@ export function reduce(ctx: Ctx, a: Action) {
         tick(ctx);
         return;
       } else throw new GameError("E_BAD_ARGUMENT", "via");
-      s.scene = { encounterId: en.id, via: a.via };
-      ctx.events.push({ type: "SCENE_OPENED", encounterId: en.id, via: a.via });
+      s.scene = ctx.scope === "explore" ? { encounterId: en.id, via: a.via, scope: "explore" } : { encounterId: en.id, via: a.via };
+      emit(ctx, { type: "SCENE_OPENED", encounterId: en.id, via: a.via });
       const pr = a.via === "fallback" ? en.fallback : en.presentation;
       // Scenes with nothing to tap and no line resolve immediately on opening (letters, audio).
       if (!Array.isArray(pr?.hotspots) || pr.hotspots.length === 0) {
@@ -242,26 +279,33 @@ export function reduce(ctx: Ctx, a: Action) {
       return;
     }
     case "HOTSPOT": {
-      const { def, cs } = requireCase(ctx);
       const sc = s.scene;
       if (!sc) throw new GameError("E_INVALID_ACTION", "no scene");
+      ctx.scope = sc.scope ?? "case";
+      const { def, cs } = requireCase(ctx);
       requireStationary(ctx);
       const hs = sceneHotspots(ctx);
       const i = Number.isInteger(a.index) ? a.index - 1 : -1;
       const h = hs[i];
       if (!h) throw new GameError("E_UNKNOWN_ID", `hotspot ${a.index}`);
       if (h.when !== undefined && !cond(ctx, def, cs, h.when)) throw new GameError("E_NOT_AVAILABLE", `hotspot ${a.index}`);
-      const key = `${sc.encounterId}#${i}`;
+      const ex = s.explore;
+      const instance = ctx.scope === "explore" && ex ? (ex.completions[sc.encounterId] ?? 0) : 0;
+      // Repeatable exploration encounters get fresh hotspots each time; rewards still pay once.
+      const key = instance > 0 ? `${sc.encounterId}@${instance}#${i}` : `${sc.encounterId}#${i}`;
       if (!addSorted(cs.hotspots, key)) throw new GameError("E_ALREADY_COLLECTED", key);
-      ctx.events.push({ type: "HOTSPOT_TAPPED", encounterId: sc.encounterId, index: a.index });
-      applyEffects(ctx, def, cs, h.effects);
+      emit(ctx, { type: "HOTSPOT_TAPPED", encounterId: sc.encounterId, index: a.index });
+      const forced = ctx.scope === "explore" && ex?.pending?.encounterId === sc.encounterId && ex.pending.forced;
+      const effects = instance > 0 || forced ? (h.effects ?? []).filter((e: Json) => !NO_REPEAT_REWARD.has(Object.keys(e)[0])) : h.effects;
+      applyEffects(ctx, def, cs, effects);
       tick(ctx);
       return;
     }
     case "FINISH_SCENE": {
-      requireCase(ctx);
       const sc = s.scene;
       if (!sc) throw new GameError("E_INVALID_ACTION", "no scene");
+      ctx.scope = sc.scope ?? "case";
+      requireCase(ctx);
       s.scene = null;
       completeEncounterWithRewards(ctx, sc.encounterId, sc.via);
       tick(ctx);
@@ -276,12 +320,13 @@ export function reduce(ctx: Ctx, a: Action) {
       const sc = s.scene;
       if (!sc) throw new GameError("E_INVALID_ACTION", "no scene");
       s.scene = null;
-      ctx.events.push({ type: "SCENE_LEFT", encounterId: sc.encounterId });
+      emit({ ...ctx, scope: sc.scope ?? "case" }, { type: "SCENE_LEFT", encounterId: sc.encounterId });
       return;
     }
 
     // ------------------------------------------------------------ dialogue
     case "OPEN_DIALOGUE": {
+      useScope(ctx, a.scope);
       const { def, cs } = requireCase(ctx);
       noModal(ctx);
       requireStationary(ctx);
@@ -291,22 +336,23 @@ export function reduce(ctx: Ctx, a: Action) {
       if (!cs.pendingDialogues.includes(d.id)) throw new GameError(cs.dialoguesDone.includes(d.id) ? "E_ALREADY_DONE" : "E_NOT_AVAILABLE", d.id);
       const resumeAt: string = cs.dialogueProgress[d.id] ?? d.start;
       const node = d.nodes.find((n: Json) => n.id === resumeAt);
-      s.dialogue = { dialogueId: d.id, nodeId: node.id, history: [] };
-      if (cs.dialogueProgress[d.id]) ctx.events.push({ type: "DIALOGUE_RESUMED", dialogue: d.id, node: node.id });
+      s.dialogue = ctx.scope === "explore" ? { dialogueId: d.id, nodeId: node.id, history: [], scope: "explore" } : { dialogueId: d.id, nodeId: node.id, history: [] };
+      if (cs.dialogueProgress[d.id]) emit(ctx, { type: "DIALOGUE_RESUMED", dialogue: d.id, node: node.id });
       else enterDialogueNode(ctx, d, node);
       tick(ctx);
       return;
     }
     case "CHOOSE": {
-      const { def, cs } = requireCase(ctx);
       const dl = s.dialogue;
       if (!dl) throw new GameError("E_INVALID_ACTION", "no dialogue");
+      ctx.scope = dl.scope ?? "case";
+      const { def, cs } = requireCase(ctx);
       const d = def.dialogues.get(dl.dialogueId);
       const node = d.nodes.find((n: Json) => n.id === dl.nodeId);
       const choices = visibleChoices(ctx, def, cs, d.id, node);
       const picked = typeof a.choice === "number" ? choices[a.choice - 1] : choices.find((c) => c.id === a.choice);
       if (!picked) throw new GameError("E_INVALID_ACTION", "choice not available");
-      ctx.events.push({ type: "CHOICE_MADE", choiceId: picked.id });
+      emit(ctx, { type: "CHOICE_MADE", choiceId: picked.id });
       if (addSorted(cs.appliedNodeEffects, picked.id)) {
         applyEffects(ctx, def, cs, picked.choice.effects);
       }
@@ -316,9 +362,10 @@ export function reduce(ctx: Ctx, a: Action) {
       return;
     }
     case "CONTINUE": {
-      const { def, cs } = requireCase(ctx);
       const dl = s.dialogue;
       if (!dl) throw new GameError("E_INVALID_ACTION", "no dialogue");
+      ctx.scope = dl.scope ?? "case";
+      const { def, cs } = requireCase(ctx);
       const d = def.dialogues.get(dl.dialogueId);
       const node = d.nodes.find((n: Json) => n.id === dl.nodeId);
       if (visibleChoices(ctx, def, cs, d.id, node).length > 0) throw new GameError("E_INVALID_ACTION", "choose first");
@@ -331,13 +378,14 @@ export function reduce(ctx: Ctx, a: Action) {
       const dl = s.dialogue;
       if (!dl) throw new GameError("E_INVALID_ACTION", "no dialogue");
       s.dialogue = null;
-      ctx.events.push({ type: "DIALOGUE_LEFT", dialogue: dl.dialogueId, node: dl.nodeId });
+      emit({ ...ctx, scope: dl.scope ?? "case" }, { type: "DIALOGUE_LEFT", dialogue: dl.dialogueId, node: dl.nodeId });
       return;
     }
     case "SKIP_DIALOGUE": {
+      useScope(ctx, a.scope);
       const { def, cs } = requireCase(ctx);
       if (!cs.pendingDialogues.includes(a.dialogueId)) throw new GameError("E_NOT_AVAILABLE", a.dialogueId);
-      if (s.dialogue?.dialogueId === a.dialogueId) s.dialogue = null;
+      if (s.dialogue?.dialogueId === a.dialogueId && (s.dialogue.scope ?? "case") === ctx.scope) s.dialogue = null;
       autoResolveDialogue(ctx, def, cs, a.dialogueId);
       tick(ctx);
       return;
@@ -345,6 +393,7 @@ export function reduce(ctx: Ctx, a: Action) {
 
     // ------------------------------------------------------------ puzzles, notebook, theory
     case "PUZZLE": {
+      useScope(ctx, a.scope);
       const { def, cs } = requireCase(ctx);
       if (!cs.pendingPuzzles.includes(a.puzzleId)) throw new GameError(cs.puzzlesSolved.includes(a.puzzleId) ? "E_ALREADY_DONE" : "E_NOT_AVAILABLE", a.puzzleId);
       if (typeof a.answer !== "string" || a.answer.length > 200) throw new GameError("E_BAD_ARGUMENT", "answer");
@@ -353,25 +402,27 @@ export function reduce(ctx: Ctx, a: Action) {
       if (checkPuzzleAnswer(p, a.answer)) {
         addSorted(cs.puzzlesSolved, p.id);
         cs.pendingPuzzles.splice(cs.pendingPuzzles.indexOf(p.id), 1);
-        ctx.events.push({ type: "PUZZLE_SOLVED", id: p.id });
+        emit(ctx, { type: "PUZZLE_SOLVED", id: p.id });
         applyEffects(ctx, def, cs, p.onSolve);
         tick(ctx);
       } else {
-        ctx.events.push({ type: "PUZZLE_INCORRECT", id: p.id, attempts: cs.puzzleAttempts[p.id] });
+        emit(ctx, { type: "PUZZLE_INCORRECT", id: p.id, attempts: cs.puzzleAttempts[p.id] });
       }
       return;
     }
     case "HINT": {
+      useScope(ctx, a.scope);
       const { def, cs } = requireCase(ctx);
       if (!cs.pendingPuzzles.includes(a.puzzleId)) throw new GameError("E_NOT_AVAILABLE", a.puzzleId);
       const hints = def.puzzles.get(a.puzzleId).hints ?? [];
       const level = cs.hintLevel[a.puzzleId] ?? 0;
       if (level >= hints.length) throw new GameError("E_INVALID_ACTION", "no more hints");
       cs.hintLevel[a.puzzleId] = level + 1;
-      ctx.events.push({ type: "HINT_SHOWN", id: a.puzzleId, level: level + 1 });
+      emit(ctx, { type: "HINT_SHOWN", id: a.puzzleId, level: level + 1 });
       return;
     }
     case "SKIP_PUZZLE": {
+      useScope(ctx, a.scope);
       const { def, cs } = requireCase(ctx);
       if (!cs.pendingPuzzles.includes(a.puzzleId)) throw new GameError("E_NOT_AVAILABLE", a.puzzleId);
       autoResolvePuzzle(ctx, def, cs, a.puzzleId);
@@ -379,6 +430,7 @@ export function reduce(ctx: Ctx, a: Action) {
       return;
     }
     case "PIN": {
+      ctx.scope = "case";
       const { cs } = requireCase(ctx);
       const known = cs.proven.includes(a.statement) || cs.claims.some((c) => c.statement === a.statement) || cs.anomalies.includes(a.statement);
       if (!known) throw new GameError("E_NOT_AVAILABLE", a.statement);
@@ -387,6 +439,7 @@ export function reduce(ctx: Ctx, a: Action) {
       return;
     }
     case "THEORY": {
+      ctx.scope = "case";
       const { def, cs } = requireCase(ctx);
       const c = def.conclusion;
       if (!cs.conclusionOpen || !c) throw new GameError("E_NOT_AVAILABLE", "conclusion");
@@ -420,6 +473,76 @@ export function reduce(ctx: Ctx, a: Action) {
       ctx.events.push({ type: "CASE_CLOSED", caseId: def.id, outcome: outcome.id });
       return;
     }
+    // ------------------------------------------------------------ free exploration
+    case "EXPLORATION": {
+      if (!s.explore) throw new GameError("E_NOT_AVAILABLE", "no sandbox");
+      if (typeof a.on !== "boolean") throw new GameError("E_BAD_ARGUMENT", "on");
+      if (s.explore.on === a.on) throw new GameError("E_ALREADY_DONE");
+      s.explore.on = a.on;
+      if (!a.on && s.scene?.scope === "explore") s.scene = null;
+      if (!a.on && s.dialogue?.scope === "explore") s.dialogue = null;
+      ctx.events.push({ type: "EXPLORATION_SET", on: a.on });
+      return;
+    }
+    case "DISMISS_ANOMALY": {
+      const ex = s.explore;
+      if (!ex?.pending) throw new GameError("E_NOT_AVAILABLE", "no anomaly");
+      if (s.scene?.scope === "explore" && s.scene.encounterId === ex.pending.encounterId) s.scene = null;
+      emit({ ...ctx, scope: "explore" }, { type: "ANOMALY_DISMISSED", encounterId: ex.pending.encounterId });
+      ex.pending = null;
+      return;
+    }
+
+    // ------------------------------------------------------------ developer overrides (always flagged)
+    case "DEV_SPAWN": {
+      const ex = s.explore;
+      if (!ex) throw new GameError("E_NOT_AVAILABLE", "no sandbox");
+      const pack = ctx.bundle.cases.get(ex.packId)!;
+      if (!pack.encounters.has(a.encounterId) || !isSpontaneous(ctx, a.encounterId)) throw new GameError("E_UNKNOWN_ID", a.encounterId);
+      if (s.scene?.scope === "explore") s.scene = null;
+      ex.pending = { encounterId: a.encounterId, bucket: ex.bucketIndex, forced: true };
+      s.bypassUsed = true;
+      emit({ ...ctx, scope: "explore" }, { type: "ANOMALY_SPAWNED", encounterId: a.encounterId, bucket: ex.bucketIndex, forced: true });
+      return;
+    }
+    case "DEV_RESET": {
+      s.bypassUsed = true;
+      switch (a.experiment) {
+        case "exploration": {
+          const on = s.explore?.on ?? true;
+          s.explore = newExploreState(ctx.bundle, s);
+          if (s.explore) s.explore.on = on;
+          if (s.scene?.scope === "explore") s.scene = null;
+          if (s.dialogue?.scope === "explore") s.dialogue = null;
+          break;
+        }
+        case "location": {
+          const d = ctx.bundle.sim.defaults;
+          const r = ctx.bundle.sim.routes.get(d.route)!;
+          const off = r.offsetsMm[Math.max(0, r.points.indexOf(d.waypoint))];
+          const p = positionOnRoute(ctx, r.id, off);
+          s.location.nearby = [];
+          s.location.alertZone = [];
+          teleportTo(ctx, p.xMm, p.yMm, r.id, off);
+          break;
+        }
+        case "ledger":
+          s.ledger = { sovereigns: 0, distanceAwardEntitlement: 0, rewardIds: [] };
+          s.expedition = { creditedLifetimeMm: 0, creditedByDate: {} };
+          break;
+        case "case":
+          s.case = null;
+          if ((s.scene?.scope ?? "case") === "case") s.scene = null;
+          if ((s.dialogue?.scope ?? "case") === "case") s.dialogue = null;
+          break;
+        default:
+          throw new GameError("E_BAD_ARGUMENT", "experiment");
+      }
+      ctx.events.push({ type: "DEV_RESET", experiment: a.experiment });
+      tick(ctx);
+      return;
+    }
+
     default:
       throw new GameError("E_INVALID_ACTION", (a as { type?: string }).type ?? "unknown");
   }
@@ -427,7 +550,8 @@ export function reduce(ctx: Ctx, a: Action) {
 
 function enterDialogueNode(ctx: Ctx, d: Json, node: Json) {
   const { def, cs } = requireCase(ctx);
-  ctx.s.dialogue = { dialogueId: d.id, nodeId: node.id, history: [...(ctx.s.dialogue?.history ?? []), node.id] };
+  const history = [...(ctx.s.dialogue?.history ?? []), node.id];
+  ctx.s.dialogue = ctx.scope === "explore" ? { dialogueId: d.id, nodeId: node.id, history, scope: "explore" } : { dialogueId: d.id, nodeId: node.id, history };
   enterNode(ctx, def, cs, d.id, node);
 }
 
@@ -437,9 +561,29 @@ function endDialogue(ctx: Ctx, id: string) {
   finishDialogue(ctx, cs, id);
 }
 
+const NO_REPEAT_REWARD = new Set(["currency", "reputation", "relationship", "commendation"]);
+
 function completeEncounterWithRewards(ctx: Ctx, id: string, via: "live" | "fallback" | "remote") {
   const { def, cs } = requireCase(ctx);
-  completeEncounter(ctx, def, cs, id, via);
   const en = def.encounters.get(id);
+  const ex = ctx.s.explore;
+  if (ctx.scope === "explore" && ex) {
+    const forced = ex.pending?.encounterId === id && ex.pending.forced;
+    const repeat = (ex.completions[id] ?? 0) > 0;
+    if (forced || repeat) {
+      // Replays and developer spawns show everything again but pay nothing (no farming).
+      const filtered = { ...en, onComplete: (en.onComplete ?? []).filter((e: Json) => !NO_REPEAT_REWARD.has(Object.keys(e)[0])) };
+      def.encounters.set(id, filtered);
+      try { completeEncounter(ctx, def, cs, id, via); } finally { def.encounters.set(id, en); }
+    } else {
+      completeEncounter(ctx, def, cs, id, via);
+      if (!en.essential) award(ctx, `explore:${def.id}/${id}`, OPTIONAL_ENCOUNTER_AWARD);
+    }
+    if (ex.pending?.encounterId === id) ex.pending = null;
+    ex.lastCompletedAt[id] = ctx.s.clock.now;
+    ex.completions[id] = (ex.completions[id] ?? 0) + 1;
+    return;
+  }
+  completeEncounter(ctx, def, cs, id, via);
   if (en?.channel === "optional" && !en.essential) award(ctx, `encounter:${def.id}/${id}`, OPTIONAL_ENCOUNTER_AWARD);
 }

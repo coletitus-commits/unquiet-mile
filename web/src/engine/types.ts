@@ -13,6 +13,8 @@ export type Intensity = "gentle" | "standard" | "intense";
 export type Activity = "walk" | "run" | "hike" | "vehicle" | "standing" | "drift" | "unavailable";
 export const QUALIFYING_ACTIVITIES: readonly Activity[] = ["walk", "run", "hike"];
 export type Via = "live" | "fallback" | "remote";
+/** Which content an action addresses: the active case, or the free-exploration pack. */
+export type Scope = "case" | "explore";
 
 export type ErrorCode =
   | "E_INVALID_ACTION"
@@ -147,8 +149,20 @@ export interface Ledger {
   rewardIds: string[];
 }
 
-export interface SceneState { encounterId: string; via: Via }
-export interface DialogueState { dialogueId: string; nodeId: string; history: string[] }
+export interface SceneState { encounterId: string; via: Via; scope?: "explore" }
+export interface DialogueState { dialogueId: string; nodeId: string; history: string[]; scope?: "explore" }
+
+/** Free exploration (spec Q9): runs with or without a case, from the sandbox's exploration pack. */
+export interface ExploreState {
+  packId: string;
+  on: boolean;
+  cs: CaseState;
+  bucketIndex: number;
+  bucketMm: number;
+  pending: { encounterId: string; bucket: number; forced: boolean } | null;
+  lastCompletedAt: Record<string, string>;
+  completions: Record<string, number>;
+}
 
 export interface ActionRecord {
   ok: true;
@@ -173,6 +187,9 @@ export interface GameState {
   ledger: Ledger;
   world: WorldProgress;
   case: CaseState | null;
+  explore?: ExploreState;
+  /** Set once any developer override is used; such saves are excluded from normal validation. */
+  bypassUsed?: boolean;
   scene: SceneState | null;
   dialogue: DialogueState | null;
   /** Successful action IDs, kept for the life of the save so a replayed ID never re-applies. */
@@ -196,21 +213,25 @@ export type Action =
   | { type: "TIME"; iso: string }
   | { type: "START_CASE"; caseId: string }
   | { type: "ABANDON_CASE"; confirm: boolean }
-  | { type: "OPEN_ENCOUNTER"; encounterId: string; via: Via }
+  | { type: "OPEN_ENCOUNTER"; encounterId: string; via: Via; scope?: Scope }
   | { type: "HOTSPOT"; index: number }
   | { type: "FINISH_SCENE" }
   | { type: "LEAVE_SCENE" }
   | { type: "LEAVE" }
-  | { type: "OPEN_DIALOGUE"; dialogueId: string }
+  | { type: "OPEN_DIALOGUE"; dialogueId: string; scope?: Scope }
   | { type: "CHOOSE"; choice: number | string }
   | { type: "CONTINUE" }
   | { type: "LEAVE_DIALOGUE" }
-  | { type: "SKIP_DIALOGUE"; dialogueId: string }
-  | { type: "PUZZLE"; puzzleId: string; answer: string }
-  | { type: "HINT"; puzzleId: string }
-  | { type: "SKIP_PUZZLE"; puzzleId: string }
+  | { type: "SKIP_DIALOGUE"; dialogueId: string; scope?: Scope }
+  | { type: "PUZZLE"; puzzleId: string; answer: string; scope?: Scope }
+  | { type: "HINT"; puzzleId: string; scope?: Scope }
+  | { type: "SKIP_PUZZLE"; puzzleId: string; scope?: Scope }
   | { type: "PIN"; statement: string }
-  | { type: "THEORY"; answers: Record<string, string>; cited: string[] };
+  | { type: "THEORY"; answers: Record<string, string>; cited: string[] }
+  | { type: "EXPLORATION"; on: boolean }
+  | { type: "DISMISS_ANOMALY" }
+  | { type: "DEV_SPAWN"; encounterId: string }
+  | { type: "DEV_RESET"; experiment: "exploration" | "location" | "ledger" | "case" };
 
 export interface ActionRequest {
   actionId?: string;

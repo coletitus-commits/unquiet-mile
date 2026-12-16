@@ -44,6 +44,15 @@ export interface SimDef {
   defaults: { route: string; waypoint: string; zone: string; clock: string; seed: number };
 }
 
+export interface SandboxDef {
+  json: Json;
+  fingerprint: string;
+  explorePackId: string;
+  spontaneous: string[];
+  bucketMm: number;
+  cooldownS: number;
+}
+
 export interface Bundle {
   world: Json;
   worldId: string;
@@ -53,12 +62,15 @@ export interface Bundle {
   worldCharacters: Map<string, Json>;
   cases: Map<string, CaseDef>;
   sim: SimDef;
+  sandbox: SandboxDef | null;
 }
 
 export interface BundleInput {
   world: Json;
   cases: { cover: Json; case: Json }[];
   sim: Json;
+  /** Optional mechanics-sandbox config (kit v1.1 draft): exploration pack, spontaneous templates. */
+  sandbox?: Json;
 }
 
 export interface LoadOptions {
@@ -298,7 +310,9 @@ export function loadBundle(input: BundleInput, opts: LoadOptions = {}): Bundle {
       });
     });
     const c = def.conclusion;
-    if (!c) bad("E_MISSING_CONCLUSION", cover.id);
+    const isExploration = cover.kind === "exploration";
+    if (!c && !isExploration) bad("E_MISSING_CONCLUSION", cover.id);
+    else if (!c) { /* exploration packs have no final theory */ }
     else {
       checkCond(c.available, "conclusion.available");
       if (c.intro) ref(has.line(c.intro), "conclusion.intro", c.intro);
@@ -375,9 +389,32 @@ export function loadBundle(input: BundleInput, opts: LoadOptions = {}): Bundle {
     };
   }
 
+  // ----------------------------------------------------------- sandbox
+  let sandbox: SandboxDef | null = null;
+  const sb = input.sandbox;
+  if (sb !== undefined) {
+    if (!sb || sb.format !== "unquiet-mile-sandbox") bad("E_FORMAT", "sandbox.format");
+    else if (sb.formatVersion !== 1) bad("E_UNSUPPORTED_VERSION", "sandbox.formatVersion");
+    else {
+      if (sb.world !== world?.id) bad("E_WORLD_MISMATCH", "sandbox.world", sb.world);
+      const pack = cases.get(sb.explorationPack);
+      if (!pack) bad("E_MISSING_REF", "sandbox.explorationPack", sb.explorationPack);
+      else if (pack.cover.kind !== "exploration") bad("E_NOT_EXPLORATION_PACK", "sandbox.explorationPack", sb.explorationPack);
+      const spontaneous: string[] = arr(sb.spontaneous).map(String).sort();
+      for (const id of spontaneous) if (pack && !pack.encounters.has(id)) bad("E_MISSING_REF", "sandbox.spontaneous", id);
+      const bucketM = Number(sb.bucketM ?? 250), cooldownH = Number(sb.cooldownH ?? 24);
+      if (!(bucketM >= 10 && bucketM <= 10_000)) bad("E_BAD_VALUE", "sandbox.bucketM");
+      if (!(cooldownH >= 0 && cooldownH <= 24 * 30)) bad("E_BAD_VALUE", "sandbox.cooldownH");
+      sandbox = { json: sb, fingerprint: digest(sb), explorePackId: sb.explorationPack, spontaneous, bucketMm: Math.round(bucketM * 1000), cooldownS: Math.round(cooldownH * 3600) };
+    }
+  }
+  for (const c of cases.values()) {
+    if (c.cover.kind === "exploration" && sandbox?.explorePackId !== c.id) bad("E_UNUSED_EXPLORATION_PACK", c.id, c.id);
+  }
+
   if (problems.length) throw new BundleError(problems);
   return {
     world, worldId: world.id, worldVersion: String(world.version ?? ""), worldFingerprint: digest(world),
-    places, worldCharacters, cases, sim: sim!,
+    places, worldCharacters, cases, sim: sim!, sandbox,
   };
 }
