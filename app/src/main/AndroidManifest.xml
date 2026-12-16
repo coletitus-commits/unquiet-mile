@@ -26,6 +26,9 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.UnquietMile">
 
+        <!-- ARCore is used by the live Field camera; the rest of the app works without it. -->
+        <meta-data android:name="com.google.ar.core" android:value="optional" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

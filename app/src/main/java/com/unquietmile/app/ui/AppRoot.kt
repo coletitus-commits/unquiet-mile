@@ -97,7 +97,15 @@ fun AppRoot() {
         )
     }
     val back: () -> Unit = { nav.popBackStack() }
-    NavHost(navController = nav, startDestination = "home") {
+    NavHost(navController = nav, startDestination = "field") {
+        // The live AR camera is the main game screen; everything else is one tap away.
+        composable("field") {
+            com.unquietmile.app.field.ui.FieldScreen(
+                onHome = { nav.navigate("home") { launchSingleTop = true } },
+                onMap = { nav.navigate("sb/map") },
+                onJournal = { nav.navigate("sb/journal") },
+            )
+        }
         composable("home") {
             HomeScreen(
                 onSettings = { nav.navigate("settings") },
