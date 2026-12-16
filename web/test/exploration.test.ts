@@ -82,7 +82,7 @@ describe("free exploration without a case", () => {
 
   it("repeatable encounters replay with fresh hotspots but no repeat rewards", () => {
     const g = sandboxGame();
-    run(g, "walkto wp.plaza", "safe on", "encounter en.001", "hotspot 1", "hotspot 2", "hotspot 3", "finish");
+    run(g, "walkto wp.plaza", "safe on", "encounter en.001", "hotspot 1", "hotspot 2", "lens cipher", "veil on", "hotspot 3", "finish");
     const sov = g.state.ledger.sovereigns;
     run(g, "encounter en.001", "hotspot 2", "finish");
     expect(g.state.ledger.sovereigns).toBe(sov);

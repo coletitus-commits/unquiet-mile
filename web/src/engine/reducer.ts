@@ -11,7 +11,7 @@ import { emit } from "./casework";
 import { isValidZone, secondsBetween } from "./time";
 import { metresToMm } from "./units";
 import { isSpontaneous, newExploreState } from "./exploration";
-import { GameError, type Action, type Json, type Scope } from "./types";
+import { FUNCTIONAL_LENSES, GameError, LENSES, type Action, type Json, type Scope } from "./types";
 
 export const CASE_CLOSE_AWARD = 50;
 export const OPTIONAL_ENCOUNTER_AWARD = 20;
@@ -142,6 +142,10 @@ function reduceInner(ctx: Ctx, a: Action) {
       if (a.key === "stationary" && a.value !== true && s.scene) {
         ctx.events.push({ type: "SCENE_SUSPENDED", encounterId: s.scene.encounterId, reason: "moving" });
         s.scene = null;
+      }
+      if (a.value !== true && (a.key === "stationary" || a.key === "safe") && s.veil?.state === "VEIL") {
+        s.veil.state = "WAKING";
+        ctx.events.push({ type: "VEIL_EXITED", lens: s.veil.lensId, reason: a.key === "stationary" ? "moving" : "unsafe" });
       }
       if (a.key === "safe" && a.value !== true && s.scene) {
         ctx.events.push({ type: "SCENE_SUSPENDED", encounterId: s.scene.encounterId, reason: "unsafe" });
@@ -473,6 +477,31 @@ function reduceInner(ctx: Ctx, a: Action) {
       ctx.events.push({ type: "CASE_CLOSED", caseId: def.id, outcome: outcome.id });
       return;
     }
+    // ------------------------------------------------------------ Penumbral Spectacles
+    case "VEIL": {
+      if (typeof a.on !== "boolean") throw new GameError("E_BAD_ARGUMENT", "on");
+      const v = s.veil ?? { state: "WAKING" as const, lensId: "observer" as const, toggles: 0 };
+      if ((v.state === "VEIL") === a.on) throw new GameError("E_ALREADY_DONE");
+      // Lowering them needs a safe stop. Lifting them is always allowed, even mid-scene.
+      if (a.on) requireSafeStop(ctx);
+      v.state = a.on ? "VEIL" : "WAKING";
+      v.toggles += 1;
+      s.veil = v;
+      ctx.events.push({ type: a.on ? "VEIL_ENTERED" : "VEIL_EXITED", lens: v.lensId });
+      tick(ctx);
+      return;
+    }
+    case "LENS": {
+      if (!(LENSES as readonly string[]).includes(a.lensId)) throw new GameError("E_BAD_ARGUMENT", "lens");
+      const v = s.veil ?? { state: "WAKING" as const, lensId: "observer" as const, toggles: 0 };
+      if (v.lensId === a.lensId) throw new GameError("E_ALREADY_DONE");
+      v.lensId = a.lensId;
+      s.veil = v;
+      ctx.events.push({ type: "LENS_SET", lens: a.lensId, functional: FUNCTIONAL_LENSES.includes(a.lensId) });
+      tick(ctx);
+      return;
+    }
+
     // ------------------------------------------------------------ free exploration
     case "EXPLORATION": {
       if (!s.explore) throw new GameError("E_NOT_AVAILABLE", "no sandbox");
@@ -529,6 +558,9 @@ function reduceInner(ctx: Ctx, a: Action) {
         case "ledger":
           s.ledger = { sovereigns: 0, distanceAwardEntitlement: 0, rewardIds: [] };
           s.expedition = { creditedLifetimeMm: 0, creditedByDate: {} };
+          break;
+        case "spectacles":
+          delete s.veil;
           break;
         case "case":
           s.case = null;

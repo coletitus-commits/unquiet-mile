@@ -152,6 +152,14 @@ export interface Ledger {
 export interface SceneState { encounterId: string; via: Via; scope?: "explore" }
 export interface DialogueState { dialogueId: string; nodeId: string; history: string[]; scope?: "explore" }
 
+export const LENSES = ["observer", "victorian", "cipher", "temporal", "spectral", "abyssal", "mechanist", "oneiric", "pursuer"] as const;
+export type LensId = (typeof LENSES)[number];
+/** Lenses whose reveal rules exist. The rest are look-only experiments until they get authored rules. */
+export const FUNCTIONAL_LENSES: readonly LensId[] = ["observer", "victorian", "cipher"];
+
+/** Penumbral Spectacles (spec Q4). Absent means Waking world, Observer lens. */
+export interface VeilState { state: "WAKING" | "VEIL"; lensId: LensId; toggles: number }
+
 /** Free exploration (spec Q9): runs with or without a case, from the sandbox's exploration pack. */
 export interface ExploreState {
   packId: string;
@@ -188,6 +196,7 @@ export interface GameState {
   world: WorldProgress;
   case: CaseState | null;
   explore?: ExploreState;
+  veil?: VeilState;
   /** Set once any developer override is used; such saves are excluded from normal validation. */
   bypassUsed?: boolean;
   scene: SceneState | null;
@@ -229,9 +238,11 @@ export type Action =
   | { type: "PIN"; statement: string }
   | { type: "THEORY"; answers: Record<string, string>; cited: string[] }
   | { type: "EXPLORATION"; on: boolean }
+  | { type: "VEIL"; on: boolean }
+  | { type: "LENS"; lensId: LensId }
   | { type: "DISMISS_ANOMALY" }
   | { type: "DEV_SPAWN"; encounterId: string }
-  | { type: "DEV_RESET"; experiment: "exploration" | "location" | "ledger" | "case" };
+  | { type: "DEV_RESET"; experiment: "exploration" | "location" | "ledger" | "spectacles" | "case" };
 
 export interface ActionRequest {
   actionId?: string;

@@ -82,6 +82,8 @@ const CONDITION_KEYS = new Set([
   "always", "all", "any", "not", "flag", "worldFlag", "evidence", "proven", "claimed", "beat", "chapter",
   "puzzle", "encounter", "distance", "visits", "daysSinceVisit", "caseDay", "mode", "intensity",
   "caseCompleted", "relationship", "daylight", "chance",
+  // kit v1.1 draft
+  "veil", "lens",
 ]);
 
 const EFFECT_KEYS = new Set([
@@ -219,6 +221,12 @@ export function loadBundle(input: BundleInput, opts: LoadOptions = {}): Bundle {
           break;
         case "chance":
           if (typeof v !== "number" || !(v > 0 && v <= 1)) bad("E_BAD_CONDITION", path);
+          break;
+        case "veil":
+          if (typeof v !== "boolean") bad("E_BAD_CONDITION", path);
+          break;
+        case "lens":
+          if (!["observer", "victorian", "cipher", "temporal", "spectral", "abyssal", "mechanist", "oneiric", "pursuer"].includes(v)) bad("E_BAD_CONDITION", path);
           break;
       }
     };

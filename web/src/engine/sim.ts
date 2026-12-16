@@ -144,6 +144,11 @@ export function walkAlongRoute(ctx: Ctx, requestMm: number): number {
   }
   l.stationary = false;
   l.safe = null;
+  if (s.veil?.state === "VEIL") {
+    // Never look through the Spectacles while walking. Lifting them costs nothing.
+    s.veil.state = "WAKING";
+    ctx.events.push({ type: "VEIL_EXITED", lens: s.veil.lensId, reason: "moving" });
+  }
   let walked = 0;
   while (walked < total) {
     const step = Math.min(SAMPLE_MM, total - walked);
@@ -171,6 +176,7 @@ export function teleportTo(ctx: Ctx, xMm: number, yMm: number, routeId: string |
     ctx.events.push({ type: "SCENE_SUSPENDED", encounterId: s.scene.encounterId, reason: "moved" });
     s.scene = null;
   }
+  if (s.veil?.state === "VEIL") { s.veil.state = "WAKING"; ctx.events.push({ type: "VEIL_EXITED", lens: s.veil.lensId, reason: "moved" }); }
   l.xMm = xMm; l.yMm = yMm; l.routeId = routeId; l.routeOffsetMm = offsetMm;
   l.stationary = true;
   l.safe = null;

@@ -162,6 +162,9 @@ export function cond(ctx: Ctx, def: CaseDef, cs: CaseState, c: Json): boolean {
       }
       return cs.chanceRolls[key];
     }
+    case "veil": return (ctx.s.veil?.state === "VEIL") === (v === true);
+    // A lens only reveals while the Spectacles are lowered.
+    case "lens": return ctx.s.veil?.state === "VEIL" && ctx.s.veil.lensId === v;
     default: return false;
   }
 }

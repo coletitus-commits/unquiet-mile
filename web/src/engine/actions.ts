@@ -55,6 +55,7 @@ export function listActions(game: Game): AvailableAction[] {
     for (const p of [...cs.pendingPuzzles].sort()) out.push({ type: "HINT", puzzleId: p }, { type: "SKIP_PUZZLE", puzzleId: p });
     out.push({ type: "ABANDON_CASE", confirm: true });
   }
+  out.push({ type: "VEIL", on: s.veil?.state !== "VEIL" });
   return out.map((action) => {
     const reasonCode = probe(game, action);
     return { id: actionLabel(action), action, enabled: reasonCode === null, reasonCode };
@@ -78,6 +79,8 @@ export function actionLabel(a: Action): string {
     case "HINT": return `hint ${a.puzzleId}`;
     case "SKIP_PUZZLE": return `skip ${a.puzzleId}`;
     case "ABANDON_CASE": return "case abandon confirm";
+    case "VEIL": return `veil ${a.on ? "on" : "off"}`;
+    case "LENS": return `lens ${a.lensId}`;
     default: return a.type.toLowerCase();
   }
 }

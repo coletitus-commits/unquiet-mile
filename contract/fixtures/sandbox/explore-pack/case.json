@@ -15,7 +15,9 @@
     { "id": "ev.002", "name": "Letter from nobody", "description": "Unsigned, unstamped, and dry despite the weather." },
     { "id": "ev.010", "name": "Wisp-light in a jar", "description": "A curio. It glows when nobody is looking directly at it." },
     { "id": "ev.011", "name": "Calling card", "description": "Blank on both sides, which seems deliberate." },
-    { "id": "ev.012", "name": "Door-hinge pin", "description": "Taken from a doorway that was not there yesterday." }
+    { "id": "ev.012", "name": "Door-hinge pin", "description": "Taken from a doorway that was not there yesterday." },
+    { "id": "ev.013", "name": "Veil residue", "description": "A smear of grey light that only exists while the Spectacles are down." },
+    { "id": "ev.014", "name": "Gas-fitter's mark", "description": "A maker's stamp from a lamp that was removed a century ago." }
   ],
   "chapters": [ { "id": "ch.01", "title": "Free exploration", "unlock": { "always": true } } ],
   "beats": [ { "id": "b.001", "chapter": "ch.01", "unlock": { "always": true }, "effects": [ { "playLine": "ln.001" } ] } ],
@@ -81,45 +83,48 @@
   ],
   "encounters": [
     { "id": "en.001", "place": "pl.sb-plaza", "once": false, "channel": "optional", "when": { "always": true }, "notification": "Something may be nearby",
-      "presentation": { "type": "preparedScene", "image": "assets/img/0001.webp", "line": "ln.002", "hotspots": [
+      "presentation": { "type": "preparedScene", "image": "assets/img/0001.webp", "veilImage": "assets/img/0011.webp", "line": "ln.002", "hotspots": [
         { "x": 0.25, "y": 0.7, "w": 0.16, "h": 0.14, "animation": "pulse", "effects": [ { "sendLetter": "lt.001" } ] },
         { "x": 0.55, "y": 0.62, "w": 0.12, "h": 0.12, "animation": "shimmer", "effects": [ { "giveEvidence": "ev.001" } ] },
-        { "x": 0.78, "y": 0.82, "w": 0.1, "h": 0.1, "animation": "flicker", "effects": [ { "revealAnomaly": "st.001" } ] }
+        { "x": 0.78, "y": 0.82, "w": 0.1, "h": 0.1, "animation": "flicker", "when": { "lens": "cipher" }, "effects": [ { "revealAnomaly": "st.001" } ] },
+        { "x": 0.12, "y": 0.3, "w": 0.1, "h": 0.16, "animation": "pulse", "when": { "lens": "victorian" }, "effects": [ { "giveEvidence": "ev.014" } ] }
       ] },
-      "fallback": { "type": "scene", "image": "assets/img/0001.webp", "line": "ln.002", "hotspots": [
+      "fallback": { "type": "scene", "image": "assets/img/0001.webp", "veilImage": "assets/img/0011.webp", "line": "ln.002", "hotspots": [
         { "x": 0.25, "y": 0.7, "w": 0.16, "h": 0.14, "effects": [ { "sendLetter": "lt.001" } ] },
         { "x": 0.55, "y": 0.62, "w": 0.12, "h": 0.12, "effects": [ { "giveEvidence": "ev.001" } ] },
-        { "x": 0.78, "y": 0.82, "w": 0.1, "h": 0.1, "effects": [ { "revealAnomaly": "st.001" } ] }
+        { "x": 0.78, "y": 0.82, "w": 0.1, "h": 0.1, "when": { "lens": "cipher" }, "effects": [ { "revealAnomaly": "st.001" } ] },
+        { "x": 0.12, "y": 0.3, "w": 0.1, "h": 0.16, "when": { "lens": "victorian" }, "effects": [ { "giveEvidence": "ev.014" } ] }
       ] },
       "onComplete": [ { "currency": 5 } ] },
     { "id": "en.002", "place": "pl.sb-footpath", "once": false, "channel": "optional", "when": { "always": true },
-      "presentation": { "type": "scene", "image": "assets/img/0002.webp", "line": "ln.008" },
-      "fallback": { "type": "scene", "image": "assets/img/0002.webp", "line": "ln.008" },
+      "presentation": { "type": "scene", "image": "assets/img/0002.webp", "veilImage": "assets/img/0012.webp", "line": "ln.008" },
+      "fallback": { "type": "scene", "image": "assets/img/0002.webp", "veilImage": "assets/img/0012.webp", "line": "ln.008" },
       "onComplete": [ { "startDialogue": "dl.001" } ] },
     { "id": "en.003", "place": "pl.sb-overlook", "once": false, "channel": "optional", "when": { "always": true },
-      "presentation": { "type": "compare", "image": "assets/img/0003.webp", "imageAfter": "assets/img/0004.webp", "line": "ln.003" },
-      "fallback": { "type": "compare", "image": "assets/img/0003.webp", "imageAfter": "assets/img/0004.webp", "line": "ln.003" },
+      "presentation": { "type": "compare", "image": "assets/img/0003.webp", "veilImage": "assets/img/0013.webp", "imageAfter": "assets/img/0004.webp", "line": "ln.003" },
+      "fallback": { "type": "compare", "image": "assets/img/0003.webp", "veilImage": "assets/img/0013.webp", "imageAfter": "assets/img/0004.webp", "line": "ln.003" },
       "onComplete": [ { "currency": 5 } ] },
     { "id": "en.004", "place": "pl.sb-archive", "once": false, "channel": "optional", "when": { "always": true },
-      "presentation": { "type": "scene", "image": "assets/img/0005.webp", "line": "ln.004" },
-      "fallback": { "type": "scene", "image": "assets/img/0005.webp", "line": "ln.004" },
+      "presentation": { "type": "scene", "image": "assets/img/0005.webp", "veilImage": "assets/img/0015.webp", "line": "ln.004" },
+      "fallback": { "type": "scene", "image": "assets/img/0005.webp", "veilImage": "assets/img/0015.webp", "line": "ln.004" },
       "onComplete": [ { "offerPuzzle": "pz.001" }, { "offerPuzzle": "pz.002" }, { "offerPuzzle": "pz.003" } ] },
     { "id": "en.005", "place": "pl.sb-yard", "once": true, "channel": "optional", "when": { "always": true },
       "presentation": { "type": "scene", "line": "ln.004" },
       "fallback": { "type": "letter", "letter": "lt.002" },
       "onComplete": [] },
     { "id": "en.010", "place": "pl.sb-wayside", "once": false, "channel": "optional", "when": { "always": true },
-      "presentation": { "type": "preparedScene", "image": "assets/img/0006.webp", "line": "ln.005", "hotspots": [
-        { "x": 0.5, "y": 0.4, "w": 0.18, "h": 0.18, "animation": "drift", "effects": [ { "giveEvidence": "ev.010" } ] } ] },
+      "presentation": { "type": "preparedScene", "image": "assets/img/0006.webp", "veilImage": "assets/img/0016.webp", "line": "ln.005", "hotspots": [
+        { "x": 0.5, "y": 0.4, "w": 0.18, "h": 0.18, "animation": "drift", "effects": [ { "giveEvidence": "ev.010" } ] },
+        { "x": 0.3, "y": 0.72, "w": 0.14, "h": 0.12, "animation": "shimmer", "when": { "veil": true }, "effects": [ { "giveEvidence": "ev.013" } ] } ] },
       "onComplete": [ { "currency": 5 } ] },
     { "id": "en.011", "place": "pl.sb-wayside", "once": false, "channel": "optional", "when": { "always": true },
       "presentation": { "type": "letter", "letter": "lt.010" },
       "onComplete": [] },
     { "id": "en.012", "place": "pl.sb-wayside", "once": false, "channel": "optional", "when": { "always": true },
-      "presentation": { "type": "scene", "image": "assets/img/0007.webp", "line": "ln.020" },
+      "presentation": { "type": "scene", "image": "assets/img/0007.webp", "veilImage": "assets/img/0017.webp", "line": "ln.020" },
       "onComplete": [ { "startDialogue": "dl.002" } ] },
     { "id": "en.013", "place": "pl.sb-wayside", "once": false, "channel": "optional", "when": { "always": true },
-      "presentation": { "type": "preparedScene", "image": "assets/img/0008.webp", "line": "ln.006", "hotspots": [
+      "presentation": { "type": "preparedScene", "image": "assets/img/0008.webp", "veilImage": "assets/img/0018.webp", "line": "ln.006", "hotspots": [
         { "x": 0.5, "y": 0.55, "w": 0.2, "h": 0.4, "animation": "shimmer", "effects": [ { "playLine": "ln.007" }, { "revealAnomaly": "st.003" }, { "giveEvidence": "ev.012" } ] } ] },
       "onComplete": [ { "currency": 5 } ] }
   ]
