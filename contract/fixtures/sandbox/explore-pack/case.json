@@ -79,7 +79,12 @@
       "hints": [ "Assume Glass is truthful and see what breaks.", "If Iron tells the truth, Glass lies and Brass lies. Check Brass's claim." ],
       "onSolve": [ { "currency": 10 } ], "autoResolve": { "recap": "ln.024", "effects": [] } },
     { "id": "pz.004", "type": "text", "prompt": "The cat asks: what goes up and down but never moves?", "answer": "STAIRS",
-      "hints": [ "You are standing near some.", "Archives have lots of them." ], "onSolve": [ { "currency": 5 } ], "autoResolve": { "recap": "ln.021", "effects": [] } }
+      "hints": [ "You are standing near some.", "Archives have lots of them." ], "onSolve": [ { "currency": 5 } ], "autoResolve": { "recap": "ln.021", "effects": [] } },
+    { "id": "pz.005", "type": "order", "prompt": "The lamplighter's rounds, scrambled. The lamp by the bench is lit before the one by the gate. The archive lamp is lit last. The gate lamp is not first. Put them in order.",
+      "options": [ "Gate lamp", "Archive lamp", "Bench lamp" ], "answer": [ 2, 0, 1 ],
+      "hints": [ "The archive lamp goes last.", "Bench comes before gate." ], "onSolve": [ { "currency": 5 } ], "autoResolve": { "recap": "ln.021", "effects": [] } },
+    { "id": "pz.006", "type": "number", "prompt": "Between noon and midnight, how many times do a clock's hands lie exactly on top of each other? Count noon, not midnight.",
+      "answer": 11, "hints": [ "It's fewer than twelve.", "Between 11 and 1 they only meet once, at 12." ], "onSolve": [ { "currency": 5 } ], "autoResolve": { "recap": "ln.021", "effects": [] } }
   ],
   "encounters": [
     { "id": "en.001", "place": "pl.sb-plaza", "once": false, "channel": "optional", "when": { "always": true }, "notification": "Something may be nearby",
@@ -107,7 +112,7 @@
     { "id": "en.004", "place": "pl.sb-archive", "once": false, "channel": "optional", "when": { "always": true },
       "presentation": { "type": "scene", "image": "assets/img/0005.webp", "veilImage": "assets/img/0015.webp", "line": "ln.004" },
       "fallback": { "type": "scene", "image": "assets/img/0005.webp", "veilImage": "assets/img/0015.webp", "line": "ln.004" },
-      "onComplete": [ { "offerPuzzle": "pz.001" }, { "offerPuzzle": "pz.002" }, { "offerPuzzle": "pz.003" } ] },
+      "onComplete": [ { "offerPuzzle": "pz.001" }, { "offerPuzzle": "pz.002" }, { "offerPuzzle": "pz.003" }, { "offerPuzzle": "pz.005" }, { "offerPuzzle": "pz.006" } ] },
     { "id": "en.005", "place": "pl.sb-yard", "once": true, "channel": "optional", "when": { "always": true },
       "presentation": { "type": "scene", "line": "ln.004" },
       "fallback": { "type": "letter", "letter": "lt.002" },

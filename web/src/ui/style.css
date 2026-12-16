@@ -161,3 +161,38 @@ select { font: inherit; min-height: 44px; padding: .3rem .5rem; border: 1px soli
 .compare2 .top { transition: opacity .15s; }
 .compare2 .top.filtered { filter: grayscale(.7) sepia(.35) hue-rotate(calc(130deg + var(--hue))) brightness(.5) saturate(var(--sat)) contrast(var(--con)); }
 input[type=range] { min-height: 44px; flex: 1; min-width: 0; accent-color: var(--brass-dk); }
+
+/* ---------------------------------------------------------------- increment 3: people, objects, puzzles */
+.dlg-head { display: flex; gap: .8rem; align-items: center; margin-bottom: .4rem; }
+.portrait { width: 64px; height: 64px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 1.8rem; font-weight: bold; color: var(--paper); background: radial-gradient(circle at 35% 30%, #6d6253, #2a2118); border: 3px solid var(--brass); transition: box-shadow .3s, border-color .3s; }
+.portrait.mood-pleased, .portrait.mood-fond { border-color: #6f9a5a; box-shadow: 0 0 14px rgba(111, 154, 90, .7); }
+.portrait.mood-cross, .portrait.mood-wary { border-color: var(--bad); box-shadow: 0 0 14px rgba(139, 47, 42, .6); }
+@media (prefers-reduced-motion: no-preference) { .portrait.mood-pleased { animation: nod .6s ease-out 2; } .portrait.mood-cross { animation: shake .4s ease-out 2; } }
+@keyframes nod { 50% { transform: translateY(4px); } }
+@keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.regard { display: inline-flex; gap: 2px; margin: 0 .3rem; }
+.regard i { width: 12px; height: 10px; border: 1px solid var(--brass-dk); background: #fffdf7; }
+.regard i.zero { width: 3px; background: var(--brass-dk); }
+.regard i.pos { background: #6f9a5a; } .regard i.neg { background: var(--bad); }
+.reaction { font-style: italic; margin: .3rem 0; } .reaction.up { color: var(--ok); } .reaction.down { color: var(--bad); }
+.transcript ul { color: var(--ink-soft); font-size: .9rem; }
+.choice .tag { margin-left: auto; }
+.objects { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: .6rem; }
+.object-wrap { display: grid; gap: .3rem; }
+.object { position: relative; height: 170px; perspective: 800px; }
+.object .face { position: absolute; inset: 0; padding: .6rem; border: 1px solid var(--line); border-radius: 6px; background: #fffdf7; backface-visibility: hidden; transition: transform .5s; overflow: auto; }
+.object .back { transform: rotateY(180deg); background: #f4ecda; }
+.object.flipped .front { transform: rotateY(180deg); } .object.flipped .back { transform: rotateY(360deg); }
+@media (prefers-reduced-motion: reduce) { .object .face { transition: none; } }
+.object .glyph { width: 40px; height: 40px; border-radius: 6px; display: grid; place-items: center; background: var(--ink); color: var(--brass); font-size: 1.3rem; margin-bottom: .3rem; }
+.letters { display: grid; gap: .5rem; }
+.envelope { font: inherit; cursor: pointer; display: flex; gap: .7rem; align-items: center; text-align: left; padding: .7rem; min-height: 56px; border: 1px solid var(--brass-dk); border-radius: 4px; background: linear-gradient(160deg, #efe2c2 50%, #e6d6b0 50%); color: var(--ink); }
+.envelope .seal { width: 34px; height: 34px; border-radius: 50%; background: #8b2f2a; color: #f3d9a0; display: grid; place-items: center; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+.envelope:hover .seal { transform: rotate(-12deg) scale(1.08); }
+.order { padding-left: 1.4rem; } .order li { display: flex; align-items: center; gap: .4rem; margin: .2rem 0; } .order li span { flex: 1; }
+.tool { margin: .4rem 0; padding: .3rem .5rem; border: 1px dashed var(--line); border-radius: 4px; }
+.decoded { font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: .15em; font-weight: bold; }
+.hotspot.done { border-style: dashed; opacity: .55; animation: none !important; }
+.hotspot.burst::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 3px solid rgba(255, 230, 160, .95); animation: burst .8s ease-out forwards; }
+@media (prefers-reduced-motion: reduce) { .hotspot.burst::after { animation: none; opacity: 0; } }
+@keyframes burst { to { inset: -40px; opacity: 0; } }

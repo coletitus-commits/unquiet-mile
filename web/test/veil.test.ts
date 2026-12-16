@@ -70,3 +70,21 @@ describe("Penumbral Spectacles", () => {
     expect(g.state.location.safe).toBe(true);
   });
 });
+
+describe("increment 3: puzzles and regard", () => {
+  it("order and number puzzles accept the kit's answer forms", () => {
+    const g = sandboxGame();
+    run(g, "walkto wp.plaza", "walkto wp.footpath", "walkto wp.archive", "safe on", "encounter en.004", "finish");
+    run(g, "puzzle pz.005 0,2,1");
+    expect(g.state.explore!.cs.puzzlesSolved).not.toContain("pz.005");
+    run(g, "puzzle pz.005 2,0,1", "puzzle pz.006 12", "puzzle pz.006 11");
+    expect(g.state.explore!.cs.puzzlesSolved).toEqual(["pz.005", "pz.006"]);
+  });
+
+  it("a change in regard is reported as an event", () => {
+    const g = sandboxGame();
+    run(g, "walkto wp.footpath", "safe on", "encounter en.002", "finish", "talk dl.001", "choose 1");
+    const ev = g.trace.flatMap((t) => t.events).filter((e) => e.type === "REGARD_CHANGED");
+    expect(ev).toEqual([{ type: "REGARD_CHANGED", scope: "explore", character: "cc.001", delta: 1, value: 1 }]);
+  });
+});

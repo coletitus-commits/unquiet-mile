@@ -108,7 +108,7 @@ describe("free exploration without a case", () => {
   it("puzzles: wrong answers are free, hints step through, solving pays once", () => {
     const g = sandboxGame();
     run(g, "walkto wp.plaza", "walkto wp.footpath", "walkto wp.archive", "safe on", "encounter en.004", "finish");
-    expect(g.state.explore!.cs.pendingPuzzles).toEqual(["pz.001", "pz.002", "pz.003"]);
+    expect(g.state.explore!.cs.pendingPuzzles).toEqual(["pz.001", "pz.002", "pz.003", "pz.005", "pz.006"]);
     const sov = g.state.ledger.sovereigns;
     run(g, "puzzle pz.001 HULLO", "hint pz.001", "puzzle pz.001 hello", "puzzle pz.002 Clock", "puzzle pz.003 1");
     expect(g.state.explore!.cs.puzzlesSolved).toEqual(["pz.001", "pz.002", "pz.003"]);

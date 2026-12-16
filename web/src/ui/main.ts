@@ -26,6 +26,9 @@ let lastResult: ActionResult | null = null;
 let log: { text: string; kind: string }[] = [];
 let notice = "";
 let pendingTransition: "in" | "out" | null = null;
+let reaction: { character: string; delta: number } | null = null;
+let pendingBurst: number | null = null;
+let pendingBurstShown: number | null = null;
 let pendingConfirm = "";
 const profile: { name: string; address: string } = JSON.parse(store.get(PROFILE_KEY) ?? '{"name":"Investigator","address":"Detective"}');
 
@@ -49,6 +52,9 @@ function act(action: Action): ActionResult {
   if (r.ok) {
     persist();
     if (action.type === "VEIL") pendingTransition = action.on ? "in" : "out";
+    const rg = r.events.filter((e) => e.type === "REGARD_CHANGED").at(-1);
+    reaction = rg ? { character: String(rg.character), delta: Number(rg.delta) } : action.type === "CHOOSE" || action.type === "CONTINUE" ? null : reaction;
+    if (action.type === "HOTSPOT") pendingBurst = action.index;
     // Distance awards arrive per 5 m sample; show them as one line per action.
     const dist = r.events.filter((e) => e.type === "SOVEREIGNS_AWARDED" && e.source === "distance").reduce((a, e) => a + Number(e.amount), 0);
     for (const e of r.events) {
@@ -137,6 +143,7 @@ function describe(e: GameEvent): string | null {
     case "EXPLORATION_SET": return `Free exploration ${e.on ? "on" : "off"}.`;
     case "VEIL_ENTERED": return `Spectacles lowered. You see the Veil (${LENS_INFO[e.lens as LensId]?.name ?? e.lens} lens).`;
     case "VEIL_EXITED": return `Spectacles lifted.`;
+    case "REGARD_CHANGED": return `${charName(String(e.character))} ${Number(e.delta) > 0 ? "warms to you" : "cools towards you"} (regard ${Number(e.value) >= 0 ? "+" : ""}${e.value}).`;
     case "LENS_SET": return `${LENS_INFO[e.lens as LensId]?.name ?? e.lens} lens fitted${e.functional ? "" : " (look only, reveals nothing yet)"}.`;
     default: return null;
   }
@@ -160,11 +167,11 @@ const EXPERIMENTS: { n: number; name: string; status: "ready" | "planned"; where
   { n: 3, name: "Experimental Lenses", status: "ready", where: "optics", note: "All nine looks to compare. Observer, Victorian and Cipher reveal hidden details in scenes; the rest are look-only." },
   { n: 4, name: "Environmental Transformations", status: "ready", where: "optics", note: "Five ways to turn a photo dark (wipe, fade, hold, spotlight, ink bleed), painted art or filters only." },
   { n: 5, name: "AR Creatures", status: "planned", note: "Android (ARCore) is genuine AR. Browser gets a labelled 2D stand-in." },
-  { n: 6, name: "Interactive Conversations", status: "ready", where: "map", note: "Grimsby on Willow Footpath remembers your visits." },
+  { n: 6, name: "Interactive Conversations", status: "ready", where: "map", note: "Grimsby on Willow Footpath remembers your visits: portrait mood, regard meter, transcript, choices that only appear once he knows you." },
   { n: 7, name: "AR Combat", status: "planned", note: "Increment 4: turn-based, stationary, always optional." },
   { n: 8, name: "Investigative Equipment", status: "planned", note: "Increment 4: compass, lantern, disruptor, watch, codex." },
-  { n: 9, name: "Interactive Objects", status: "ready", where: "map", note: "Lamplighter's Plaza: a letter, an artifact, a hidden symbol. Doorways appear as anomalies." },
-  { n: 10, name: "Intellectual Challenges", status: "ready", where: "map", note: "Archive Steps: a cipher, a riddle, a logic puzzle. The cat has another." },
+  { n: 9, name: "Interactive Objects", status: "ready", where: "map", note: "Lamplighter's Plaza: a sealed letter, an artifact to turn over, hidden symbols for the Spectacles. Doorways appear as anomalies." },
+  { n: 10, name: "Intellectual Challenges", status: "ready", where: "map", note: "Archive Steps: cipher (with a cipher wheel), riddle, logic, ordering and number puzzles. The cat has another." },
   { n: 11, name: "Antique Map", status: "ready", where: "map", note: "Places, radii, anomalies, distance." },
   { n: 12, name: "Field Journal", status: "ready", where: "journal", note: "Evidence, letters, claims, anomalies, conversations." },
   { n: 13, name: "Exercise Mechanics", status: "ready", where: "ledger", note: "Distance and sovereigns now; shop and commitments in increment 4." },
@@ -298,7 +305,7 @@ function logPanel() {
     log.length ? h("ul", {}, log.slice(0, 14).map((x) => h("li", { class: x.kind === "error" ? "err" : "" }, x.text))) : h("p", { class: "muted" }, "Nothing yet. Try walking."));
 }
 
-function hotspotLayer(hs: [Json, number][], img: HTMLImageElement, wrap: HTMLElement) {
+function hotspotLayer(hs: [Json, number][], img: HTMLImageElement, wrap: HTMLElement, done: Set<number> = new Set()) {
   // Kit hotspots are centre-based x/y with w/h, normalised to the image. Place them over the image's
   // displayed rectangle (object-fit: contain), not the viewport.
   const place = () => {
@@ -307,10 +314,12 @@ function hotspotLayer(hs: [Json, number][], img: HTMLImageElement, wrap: HTMLEle
     const sc = Math.min(cw / iw, ch / ih), dw = iw * sc, dh = ih * sc, ox = (cw - dw) / 2, oy = (ch - dh) / 2;
     hs.forEach(([spot, i]) => {
       const w = Math.max((spot.w ?? 0.1) * dw, 44), hh = Math.max((spot.h ?? 0.1) * dh, 44);
-      const b = h("button", { class: `hotspot anim-${spot.animation ?? "pulse"}`, style: `left:${ox + spot.x * dw - w / 2}px;top:${oy + spot.y * dh - hh / 2}px;width:${w}px;height:${hh}px`, "aria-label": `Hotspot ${i + 1}`, onclick: () => act({ type: "HOTSPOT", index: i + 1 }) });
+      const b = h("button", { class: `hotspot anim-${spot.animation ?? "pulse"} ${done.has(i) ? "done" : ""} ${pendingBurstShown === i + 1 ? "burst" : ""}`, style: `left:${ox + spot.x * dw - w / 2}px;top:${oy + spot.y * dh - hh / 2}px;width:${w}px;height:${hh}px`, "aria-label": `Hotspot ${i + 1}`, onclick: () => act({ type: "HOTSPOT", index: i + 1 }) });
       wrap.append(b);
     });
   };
+  const burst = pendingBurst; pendingBurst = null; pendingBurstShown = burst;
+  setTimeout(() => { if (pendingBurstShown === burst) pendingBurstShown = null; }, 900);
   if (img.complete) requestAnimationFrame(place); else img.addEventListener("load", place);
   new ResizeObserver(place).observe(wrap);
 }
@@ -343,7 +352,9 @@ function viewScene() {
       parts.push(wrap, h("label", { class: "row" }, "Ordinary ", slider, " Darker"));
     } else {
       const { el, img } = opticsStage({ image: url, veilImage: assetUrl(pr.veilImage), veil, lens, label: "photo, simulated", extraClass: "scene-stage" });
-      if (img) hotspotLayer(hs, img, el);
+      const inst = scope === "explore" ? (s.explore?.completions[en.id] ?? 0) : 0;
+      const done = new Set(all.map((_x, i) => i).filter((i) => c.cs.hotspots.includes(inst > 0 ? `${en.id}@${inst}#${i}` : `${en.id}#${i}`)));
+      if (img) hotspotLayer(hs, img, el, done);
       parts.push(el);
     }
     parts.push(spectaclesBar(veil, lens, hiddenCount));
@@ -437,6 +448,11 @@ function viewOptics() {
   );
 }
 
+function regardMeter(v: number) {
+  return h("span", { class: "regard", role: "img", "aria-label": `Regard ${v >= 0 ? "+" : ""}${v} of 3` },
+    [-3, -2, -1, 0, 1, 2, 3].map((n) => h("i", { class: `${n === 0 ? "zero" : ""} ${(n > 0 && v >= n) || (n < 0 && v <= n) ? (n > 0 ? "pos" : "neg") : ""}` })));
+}
+
 function dialogueView() {
   const s = game.state, dl = s.dialogue!;
   const c2 = ctx();
@@ -445,14 +461,43 @@ function dialogueView() {
   const node = d.nodes.find((n: Json) => n.id === dl.nodeId);
   const choices = visibleChoices(c2, c.def, c.cs, d.id, node);
   const ln = c.def.lines.get(node.line);
+  const who = ln?.speaker ?? d.with;
   const rel = (c.cs.relationships[d.with] ?? 0) + (s.world.relationships[d.with] ?? 0);
+  const talks = s.explore?.completions ? Object.entries(s.explore.completions).filter(([id]) => c.def.encounters.get(id)?.onComplete?.some((e: Json) => e.startDialogue === d.id)).reduce((a, [, n]) => a + n, 0) : 0;
+  const mood = reaction && reaction.character === d.with ? (reaction.delta > 0 ? "pleased" : "cross") : rel >= 2 ? "fond" : rel <= -2 ? "wary" : "neutral";
+  const earlier = dl.history.slice(0, -1).map((nid) => d.nodes.find((n: Json) => n.id === nid)).filter(Boolean);
   return h("div", { class: "panel dialogue" },
-    h("div", { class: "speaker" }, charName(ln?.speaker ?? d.with), h("span", { class: "muted small" }, ` · regard ${rel >= 0 ? "+" : ""}${rel}`)),
+    h("div", { class: "dlg-head" },
+      h("div", { class: `portrait mood-${mood}`, "aria-hidden": "true" }, charName(who).replace(/^The /, "").slice(0, 1)),
+      h("div", {},
+        h("div", { class: "speaker" }, charName(who)),
+        h("div", { class: "row small" }, "Regard ", regardMeter(rel), h("span", { class: "muted" }, ` ${mood}`)),
+        talks > 1 ? h("div", { class: "muted small" }, `Remembers you: you've met ${talks} times.`) : h("div", { class: "muted small" }, "First meeting."))),
+    earlier.length ? h("details", { class: "transcript" }, h("summary", {}, `Earlier in this conversation (${earlier.length})`),
+      h("ul", {}, earlier.map((n: Json) => h("li", {}, text(c.def.lines.get(n.line)?.text))))) : null,
+    reaction && reaction.character === d.with ? h("p", { class: `reaction ${reaction.delta > 0 ? "up" : "down"}` }, `${charName(d.with)} ${reaction.delta > 0 ? "warms to you." : "cools noticeably."}`) : null,
     h("p", { class: "said" }, text(ln?.text)),
     choices.length
-      ? h("ol", { class: "choices" }, choices.map((ch) => h("li", {}, h("button", { class: "choice", onclick: () => act({ type: "CHOOSE", choice: ch.id }) }, ch.choice.text))))
+      ? h("ol", { class: "choices" }, choices.map((ch) => h("li", {}, h("button", { class: "choice", onclick: () => act({ type: "CHOOSE", choice: ch.id }) }, ch.choice.text,
+          ch.choice.when ? h("span", { class: "tag ready" }, "Remembered") : null))))
       : h("button", { class: "btn", onclick: () => act({ type: "CONTINUE" }) }, node.end ? "End conversation" : "Continue"),
     h("button", { class: "btn ghost small", onclick: () => act({ type: "LEAVE_DIALOGUE" }) }, "Step away (resume later)"));
+}
+
+const orderDraft: Record<string, number[]> = {};
+function cipherWheel(prompt: string) {
+  const words = (prompt.match(/\b[A-Z]{3,}\b/g) ?? []).join(" ");
+  const input = h("input", { type: "text", value: words, "aria-label": "Cipher text" }) as HTMLInputElement;
+  const out = h("output", { class: "decoded" });
+  const shift = h("input", { type: "range", min: 0, max: 25, value: 0, "aria-label": "Shift back by" }) as HTMLInputElement;
+  const lbl = h("span", {}, "0");
+  const upd = () => {
+    const k = Number(shift.value); lbl.textContent = String(k);
+    out.textContent = input.value.toUpperCase().replace(/[A-Z]/g, (ch) => String.fromCharCode(((ch.charCodeAt(0) - 65 - k + 26) % 26) + 65));
+  };
+  shift.addEventListener("input", upd); input.addEventListener("input", upd); upd();
+  return h("details", { class: "tool" }, h("summary", {}, "Cipher wheel (a helper, not the answer box)"),
+    h("div", { class: "row" }, input), h("label", { class: "row" }, "Shift back ", shift, lbl), h("div", { class: "row" }, "Reads: ", out));
 }
 
 function puzzlesView() {
@@ -467,7 +512,18 @@ function puzzlesView() {
         h("p", {}, text(p.prompt)),
         p.type === "choice" && Array.isArray(p.options)
           ? h("div", { class: "row wrap" }, p.options.map((o: string, i: number) => h("button", { class: "btn small ghost", onclick: () => submit(String(i)) }, o)))
-          : h("form", { class: "row", onsubmit: (e: Event) => { e.preventDefault(); submit(input.value); } }, input, h("button", { class: "btn small", type: "submit" }, "Answer")),
+          : p.type === "order" && Array.isArray(p.options)
+          ? (() => {
+              const ord = (orderDraft[pid] ??= p.options.map((_o: string, i: number) => i));
+              const move = (i: number, d: number) => { const j = i + d; if (j < 0 || j >= ord.length) return; [ord[i], ord[j]] = [ord[j], ord[i]]; render(); };
+              return h("div", {}, h("ol", { class: "order" }, ord.map((oi, i) => h("li", {}, h("span", {}, p.options[oi]),
+                  h("button", { class: "btn small ghost", "aria-label": `Move ${p.options[oi]} up`, disabled: i === 0, onclick: () => move(i, -1) }, "↑"),
+                  h("button", { class: "btn small ghost", "aria-label": `Move ${p.options[oi]} down`, disabled: i === ord.length - 1, onclick: () => move(i, 1) }, "↓")))),
+                h("button", { class: "btn small", onclick: () => submit(ord.join(",")) }, "This order"));
+            })()
+          : h("form", { class: "row", onsubmit: (e: Event) => { e.preventDefault(); submit(input.value); } },
+              p.type === "number" ? (input.setAttribute("inputmode", "numeric"), input) : input, h("button", { class: "btn small", type: "submit" }, "Answer")),
+        p.type === "cipher" ? cipherWheel(text(p.prompt)) : null,
         level ? h("ul", { class: "hints" }, (p.hints ?? []).slice(0, level).map((x: string) => h("li", {}, x))) : null,
         h("div", { class: "row" },
           level < (p.hints?.length ?? 0) ? h("button", { class: "btn small ghost", onclick: () => act({ type: "HINT", puzzleId: pid, scope: "explore" }) }, "Hint") : null,
@@ -476,13 +532,33 @@ function puzzlesView() {
     }));
 }
 
+const flipped = new Set<string>();
+const openedKey = () => `um-sandbox-opened-${slot}`;
+function openedLetters(): string[] { try { return JSON.parse(store.get(openedKey()) ?? "[]"); } catch { return []; } }
+
 function viewJournal() {
   const cs = game.state.explore!.cs, p = pack();
   const sec = (title: string, items: Child[], empty: string) => h("div", { class: "panel" }, h("h3", {}, title), items.length ? h("ul", { class: "jlist" }, items) : h("p", { class: "muted" }, empty));
   return h("section", {},
     h("h2", {}, "Field journal"),
-    sec("Objects and evidence", cs.evidence.map((f) => { const e = p.evidence.get(f.id); return h("li", {}, h("strong", {}, e.name), " · ", text(e.description), e.examine ? h("div", { class: "muted small" }, "Examined: ", text(e.examine)) : null); }), "Nothing collected yet."),
-    sec("Letters", cs.letters.map((f) => { const l = p.letters.get(f.id); return h("li", {}, h("strong", {}, l.subject ?? "Letter"), h("pre", { class: "letter" }, text(l.body))); }), "No letters yet."),
+    h("div", { class: "panel" }, h("h3", {}, "Objects and evidence"),
+      cs.evidence.length ? h("div", { class: "objects" }, cs.evidence.map((f) => {
+        const e = p.evidence.get(f.id);
+        const card = h("div", { class: `object ${flipped.has(f.id) ? "flipped" : ""}` },
+          h("div", { class: "face front" }, h("div", { class: "glyph", "aria-hidden": "true" }, e.name.slice(0, 1)), h("strong", {}, e.name), h("p", { class: "small" }, text(e.description))),
+          h("div", { class: "face back" }, h("strong", {}, "On closer inspection"), h("p", { class: "small" }, e.examine ? text(e.examine) : "Nothing more to see. (Placeholder.)")));
+        return h("div", { class: "object-wrap" }, card,
+          h("button", { class: "btn small ghost", "aria-pressed": flipped.has(f.id), onclick: () => { flipped.has(f.id) ? flipped.delete(f.id) : flipped.add(f.id); render(); } }, flipped.has(f.id) ? "Turn back" : "Examine"));
+      })) : h("p", { class: "muted" }, "Nothing collected yet.")),
+    h("div", { class: "panel" }, h("h3", {}, "Letters"),
+      cs.letters.length ? h("div", { class: "letters" }, cs.letters.map((f) => {
+        const l = p.letters.get(f.id);
+        const open = openedLetters().includes(f.id);
+        return open
+          ? h("div", { class: "letter open" }, h("strong", {}, l.subject ?? "Letter"), h("pre", { class: "letter" }, text(l.body)))
+          : h("button", { class: "envelope", onclick: () => { store.set(openedKey(), JSON.stringify([...openedLetters(), f.id])); render(); } },
+              h("span", { class: "seal", "aria-hidden": "true" }, "✶"), h("span", {}, l.subject ?? "Letter"), h("span", { class: "muted small" }, "Break the seal"));
+      })) : h("p", { class: "muted" }, "No letters yet.")),
     sec("Claims (what someone said, not proven)", cs.claims.map((c) => h("li", {}, `${charName(c.by)}: `, text(p.statements.get(c.statement)?.text))), "No claims recorded."),
     sec("Anomalies (unexplained)", cs.anomalies.map((a) => h("li", {}, text(p.statements.get(a)?.text))), "No anomalies noted."),
     sec("Encounters", Object.entries(game.state.explore!.completions).map(([id, n]) => h("li", {}, `${encTitle(id)} × ${n}`)), "None yet."),

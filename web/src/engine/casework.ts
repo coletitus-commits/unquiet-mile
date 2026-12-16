@@ -239,7 +239,9 @@ function applyOne(ctx: Ctx, def: CaseDef, cs: CaseState, e: Json) {
       // Spec Q5: relationship values live in -3..+3.
       const world = ctx.s.world.relationships[ch] ?? 0;
       const next = Math.max(-3, Math.min(3, world + (cs.relationships[ch] ?? 0) + (Number(v.delta) || 0)));
+      const before = world + (cs.relationships[ch] ?? 0);
       cs.relationships[ch] = next - world;
+      if (next !== before) emit(ctx, { type: "REGARD_CHANGED", character: ch, delta: next - before, value: next });
       break;
     }
     case "reputation": cs.reputation += Number.isInteger(v) ? v : 0; break;
