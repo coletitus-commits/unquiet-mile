@@ -170,9 +170,22 @@
         "name": "Inspector Pellow",
         "weeklyM": 8000,
         "quips": [
-          "Pellow writes: 'A fluke. My boots were being resoled.'",
-          "Pellow writes: 'I was pacing myself. Strategically.'",
-          "Pellow writes: 'Congratulations, I suppose. Do not let it go to your feet.'"
+          "Pellow writes: 'A fluke. My boots were being resoled and my magnifying glass was at the menders.'",
+          "Pellow writes: 'Ahead of me this week? I was pacing myself. Strategically.'",
+          "Pellow writes: 'Congratulations, I suppose. Do not let it go to your hat.'"
+        ],
+        "title": "Inspector of the old school",
+        "approach": "Interviews everyone twice and believes no one once.",
+        "specialty": "invest",
+        "profile": {
+          "walk": 0.7,
+          "invest": 0.85,
+          "puzzles": 0.4,
+          "supernatural": 0.2
+        },
+        "specialtyQuips": [
+          "Pellow writes: 'You examined more doorways than I did. I examined them more thoroughly. We shall call it a draw.'",
+          "Pellow writes: 'Your notebook is fuller than mine. Mine is neater. History will judge.'"
         ]
       },
       {
@@ -182,6 +195,19 @@
         "quips": [
           "Moth writes: 'I have noted your progress in my ledger of minor irritations.'",
           "Moth writes: 'Remarkable. I shall walk to the end of the pier and think about it.'"
+        ],
+        "title": "Natural philosopher, self-certified",
+        "approach": "Solves everything on paper, eventually, by candlelight.",
+        "specialty": "puzzles",
+        "profile": {
+          "walk": 0.5,
+          "invest": 0.5,
+          "puzzles": 0.9,
+          "supernatural": 0.4
+        },
+        "specialtyQuips": [
+          "Moth writes: 'You solved it before me. I was checking my working. All of my working.'",
+          "Moth writes: 'I have reread your answer eleven times and regret to report it is correct.'"
         ]
       },
       {
@@ -191,6 +217,19 @@
         "quips": [
           "The Fenns write, in two hands: 'We were walking in circles. On purpose. Clues.'",
           "The Fenns write: 'One of us blames the other.'"
+        ],
+        "title": "Two detectives, one opinion between them",
+        "approach": "Split up, argue, then meet in the middle of the wrong street.",
+        "specialty": "walk",
+        "profile": {
+          "walk": 0.95,
+          "invest": 0.6,
+          "puzzles": 0.35,
+          "supernatural": 0.5
+        },
+        "specialtyQuips": [
+          "The Fenns write: 'You have walked further toward your goal than we have toward ours. We were arguing about the map.'",
+          "The Fenns write: 'Splendid. Do take a rest day; we certainly are, out of protest.'"
         ]
       },
       {
@@ -200,6 +239,19 @@
         "quips": [
           "Lisle writes: 'Do enjoy the view from second place. Oh, wait.'",
           "Lisle writes: 'I shall be taking the long way round next week, out of spite.'"
+        ],
+        "title": "Collector of the unexplained",
+        "approach": "Follows anything that glows, hums or refuses to be photographed.",
+        "specialty": "supernatural",
+        "profile": {
+          "walk": 0.65,
+          "invest": 0.55,
+          "puzzles": 0.55,
+          "supernatural": 0.95
+        },
+        "specialtyQuips": [
+          "Lisle writes: 'You befriended it? I was going to put it in a jar. Fine. Fine.'",
+          "Lisle writes: 'Your bestiary is growing. Mine is larger, but I admit yours is better labelled.'"
         ]
       },
       {
@@ -208,10 +260,36 @@
         "weeklyM": 5000,
         "quips": [
           "Crane writes: 'Well done. I stopped for a pie. Twice.'",
-          "Crane writes: 'In my day we walked uphill both ways and still lost to people like you.'"
+          "Crane writes: 'In my day we lost to people like you far more slowly.'"
+        ],
+        "title": "Retired, allegedly",
+        "approach": "Sits on a bench and lets the mysteries come to him. Some do.",
+        "specialty": "invest",
+        "profile": {
+          "walk": 0.35,
+          "invest": 0.6,
+          "puzzles": 0.6,
+          "supernatural": 0.3
+        },
+        "specialtyQuips": [
+          "Crane writes: 'You noticed more than I did this week. I was noticing a pie.'",
+          "Crane writes: 'Good eye. Mine is resting. So should yours be, now and then.'"
         ]
       }
-    ]
+    ],
+    "weights": {
+      "walk": 35,
+      "invest": 30,
+      "puzzles": 25,
+      "supernatural": 10
+    },
+    "targets": {
+      "invest": 12,
+      "puzzles": 4,
+      "supernatural": 5
+    },
+    "defaultGoalM": 5000,
+    "note": "Combined weekly score. Walking counts up to your own weekly goal only. Fictional rivals; placeholder text."
   },
   "spawn": {
     "chance": 0.6,

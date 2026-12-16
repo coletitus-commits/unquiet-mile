@@ -107,3 +107,11 @@ All optional. Defaults keep every v1 package behaving exactly as it does today.
    `unquiet-mile-encounter-pack` v1: a stored ZIP with `manifest.json` (`places[]`, `encounters[]`,
    `creator[]` for re-import) and `assets/img|video/NNNN.*`. Private places are left out unless the
    exporter ticks "include private locations"; places without that never carry coordinates.
+10. **Phase 2 sandbox.json additions.** `spawn` (chance per bucket, `maxQuiet`, rarity `weights`, `table[]`
+   with `rarity`, `cooldownH`, `inhabitant`). `sigils[]` and `offerings[]`; creatures gain `tells[]`
+   (revealed one per `observe` turn), `rite.order[]` (puzzle banishment, any strength) and `soothe`
+   (nonviolent ending; recorded in `befriended`). `league.weights` (walk 35, invest 30, puzzles 25,
+   supernatural 10), `league.targets`, `league.defaultGoalM`; rivals gain `title`, `approach`,
+   `specialty`, `profile` (end-of-week fractions per part) and `specialtyQuips`. Walking is capped at
+   the player's own weekly goal (Hank, Dec 16). The weekly tally lives in `weekTally` and ignores DEV_*
+   actions. The Android port (SandboxRules.kt) does not have these yet.

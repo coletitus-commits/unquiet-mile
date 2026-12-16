@@ -209,6 +209,7 @@ export interface GameState {
   bestiary?: string[];
   commitment?: { weeklyM: number; paidWeeks: string[] };
   league?: { on: boolean; letters: import("./mechanics").LeagueLetter[]; passed: string[] };
+  weekTally?: import("./mechanics").WeekTally;
   /** Set once any developer override is used; such saves are excluded from normal validation. */
   bypassUsed?: boolean;
   scene: SceneState | null;

@@ -2,6 +2,8 @@
 
 import { describe, expect, it } from "vitest";
 import { Game } from "../src/engine";
+import { myParts, scoreOf } from "../src/engine/mechanics";
+import { weekMm } from "../src/engine/casework";
 import { sandboxGame, run, tryCmd } from "./helpers";
 
 const events = (g: Game, type: string) => g.trace.flatMap((t) => t.events).filter((e) => e.type === type);
@@ -138,7 +140,41 @@ describe("walking commitments", () => {
 });
 
 describe("rival league", () => {
-  it("passing a rival sends one letter per rival per week, based on distance only", () => {
+  const score = (g: Game) => { const ctx = { bundle: g.bundle, s: g.state, events: [] }; return scoreOf(ctx, myParts(ctx)); };
+
+  it("combined score: walking counts only up to your own weekly goal, so extra distance never helps", () => {
+    const g = sandboxGame();
+    run(g, "commit 1000", "walk 500");
+    expect(weekMm(g.state)).toBe(500_000);
+    expect(score(g)).toBe(175); // 35 x 1/2, in tenths
+    run(g, "walk 500");
+    expect(score(g)).toBe(350);
+    run(g, "walk 500");
+    expect(weekMm(g.state)).toBe(1_500_000);
+    expect(score(g)).toBe(350); // capped at your goal
+  });
+
+  it("combined score: investigation, puzzles and supernatural finds count; developer actions don't; rest costs nothing", () => {
+    const g = sandboxGame();
+    run(g, "safe on", "confront cr.002", "rite sg.moon sg.key sg.salt");
+    expect(g.state.weekTally).toMatchObject({ puzzles: 1, supernatural: 1, invest: 0 });
+    const s1 = score(g);
+    expect(s1).toBe(Math.floor((1 / 4) * 250) + Math.floor((1 / 5) * 100));
+    run(g, "dev creature cr.001", "retreat", "dev grant all");
+    expect(score(g)).toBe(s1);
+    // Resting: time passes, nothing is walked, and nothing earned this week goes down.
+    run(g, `time ${new Date(Date.parse(g.state.clock.now) + 3_600_000).toISOString()}`);
+    expect(score(g)).toBe(s1);
+  });
+
+  it("beating a rival at their specialty brings a second, different letter", () => {
+    const g = sandboxGame();
+    run(g, "league on", "safe on", "confront cr.003", "soothe of.name");
+    const kinds = events(g, "RIVAL_LETTER").filter((e) => e.rival === "rv.004").map((e) => e.kind);
+    expect(kinds).toContain("specialty");
+  });
+
+  it("passing a rival sends one letter per rival per week, on the combined score", () => {
     const g = sandboxGame();
     run(g, "league on");
     expect(events(g, "RIVAL_LETTER")).toHaveLength(0);

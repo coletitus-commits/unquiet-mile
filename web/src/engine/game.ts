@@ -5,6 +5,7 @@ import { canonicalJson, digest } from "./canonical";
 import { tick, type Ctx } from "./casework";
 import type { Bundle } from "./packages";
 import { reduce } from "./reducer";
+import { tallyEvents } from "./mechanics";
 import { positionOnRoute, updateProximity } from "./sim";
 import { isValidZone } from "./time";
 import { newExploreState } from "./exploration";
@@ -121,6 +122,7 @@ export class Game {
       const ctx: Ctx = { bundle: this.bundle, s: draft, events: [] };
       try {
         reduce(ctx, r.action);
+        tallyEvents(ctx, r.action.type);
         draft.revision = before + 1;
         draft.appliedActions[actionId] = { ok: true, revisionBefore: before, revisionAfter: draft.revision, eventCount: ctx.events.length };
         this.state = draft;

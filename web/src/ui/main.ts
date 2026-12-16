@@ -15,7 +15,7 @@ import { COMPARE_METHODS, LENS_INFO, compareWidget, lensPicker, optics, opticsCo
 import { cond, weekMm } from "../engine/casework";
 import { viewCreator } from "./creator";
 import { creatureLayer, keyedVideo, murmur, placementsOf, type Mood, type Placement } from "./creatures";
-import { DEFAULT_TUNING, TUNING_LIMITS, creatures, items, offerings, owned, sigils, rivalWeekMm, rivals, spells, tuning, weekKey, type CombatTuning } from "../engine/mechanics";
+import { DEFAULT_TUNING, SCORE_PARTS, TUNING_LIMITS, creatures, items, leagueCfg, myParts, offerings, owned, rivalParts, scoreOf, sigils, walkGoalMm, type ScorePart, rivalWeekMm, rivals, spells, tuning, weekKey, type CombatTuning } from "../engine/mechanics";
 import type { LensId } from "../engine";
 
 // ------------------------------------------------------------------ state, saves
@@ -218,7 +218,7 @@ const EXPERIMENTS: { n: number; name: string; status: "ready" | "planned"; where
   { n: 11, name: "Antique Map", status: "ready", where: "map", note: "Places, radii, anomalies, distance." },
   { n: 12, name: "Field Journal", status: "ready", where: "journal", note: "Evidence, letters, claims, anomalies, conversations." },
   { n: 13, name: "Exercise Mechanics", status: "ready", where: "ledger", note: "Distance, sovereigns, the equipment shop and your own weekly commitment. Missing it never costs anything." },
-  { n: 14, name: "Rival Detectives", status: "ready", where: "ledger", note: "Opt-in league of five fictional rivals, ranked by distance only, who write when you pass them." },
+  { n: 14, name: "Rival Detectives", status: "ready", where: "ledger", note: "Opt-in league of five fictional rivals with their own styles. Weekly score: walking 35 (capped at your own goal), investigation 30, puzzles 25, supernatural 10. They write when you pass them, or beat them at their specialty." },
   { n: 15, name: "Location Creator", status: "ready", where: "creator", note: "Developer tool: photos, Veil version, hotspots, creatures, dialogue and puzzles. Preview without visiting, export a package. Stays in your browser." },
   { n: 16, name: "Browser Companion", status: "ready", where: "playtest", note: "This page. Playtest tab has the command box, state and trace." },
   { n: 18, name: "Field View (mobile)", status: "ready", where: "field", note: "Camera-first, full screen: brass Spectacles button, lens dial, journal and kit shortcuts, dialogue over the scene, safety check before anything opens. The camera here is a browser stand-in, not AR." },
@@ -721,18 +721,31 @@ function commitmentPanel() {
       c ? h("button", { class: "btn small ghost", type: "button", onclick: () => act({ type: "COMMITMENT", weeklyM: null }) }, "Clear") : null));
 }
 
+const PART_LABEL: Record<ScorePart, string> = { walk: "Walking", invest: "Investigation", puzzles: "Puzzles", supernatural: "Supernatural" };
+function partBars(parts: Record<ScorePart, number>, c2: Ctx) {
+  const w = leagueCfg(c2).weights;
+  return h("div", { class: "parts", "aria-hidden": "true" }, SCORE_PARTS.map((k) => h("span", { class: `part p-${k}`, style: `flex:${w[k]}`, title: `${PART_LABEL[k]} ${Math.round(parts[k] * 100)}%` }, h("i", { style: `width:${Math.round(parts[k] * 100)}%` }))));
+}
 function leaguePanel() {
-  const s = game.state, on = s.league?.on === true, c2 = ctx();
-  const rows = [{ id: "you", name: `${profile.address} ${profile.name} (you)`, mm: weekMm(s) },
-    ...rivals(c2).map((r) => ({ id: r.id, name: r.name, mm: rivalWeekMm(c2, r) }))].sort((a, b) => b.mm - a.mm);
+  const s = game.state, on = s.league?.on === true, c2 = ctx(), cfg = leagueCfg(c2);
+  const mine = myParts(c2);
+  const rows = [{ id: "you", name: `${profile.address} ${profile.name} (you)`, parts: mine, r: null as Json | null },
+    ...rivals(c2).map((r) => ({ id: r.id, name: r.name, parts: rivalParts(c2, r), r }))].map((x) => ({ ...x, score: scoreOf(c2, x.parts) })).sort((a, b) => b.score - a.score);
+  const t = s.weekTally;
   return h("div", { class: "panel" }, h("h3", {}, "Rival league (fictional)"),
-    h("p", { class: "muted small" }, "Ranked by distance walked this week, never speed. Rivals walk at a steady pace over the week. It's opt-in and resets every Monday."),
+    h("p", { class: "muted small" }, `Weekly score out of 100: walking ${cfg.weights.walk}, investigation ${cfg.weights.invest}, puzzles ${cfg.weights.puzzles}, supernatural finds ${cfg.weights.supernatural}. Walking only counts up to your own weekly goal (${m(walkGoalMm(c2))}), so extra distance never helps and rest days cost nothing. Opt-in; it never changes what you can play. Resets every Monday.`),
     h("button", { class: `btn small ${on ? "ghost" : ""}`, onclick: () => act({ type: "LEAGUE", on: !on }) }, on ? "Leave the league" : "Join the league"),
-    on ? h("ol", { class: "league" }, rows.map((r) => h("li", { class: r.id === "you" ? "you" : "" }, h("span", {}, r.name), h("span", { class: "muted" }, m(r.mm))))) : null,
+    on ? h("div", { class: "legend small" }, SCORE_PARTS.map((k) => h("span", { class: `key p-${k}` }, PART_LABEL[k]))) : null,
+    on ? h("ol", { class: "league" }, rows.map((x) => h("li", { class: x.id === "you" ? "you" : "" },
+      h("div", { class: "league-row" }, h("span", {}, x.name), h("strong", {}, (x.score / 10).toFixed(1))),
+      partBars(x.parts, c2),
+      x.r ? h("div", { class: "muted small" }, `${x.r.title ?? ""}. ${x.r.approach ?? ""}${x.r.specialty ? ` Specialty: ${PART_LABEL[x.r.specialty as ScorePart]?.toLowerCase()}.` : ""}`)
+        : h("div", { class: "muted small" }, `This week: ${m(weekMm(s))} walked, ${t?.week === weekKey(c2) ? t.invest : 0} investigative finds, ${t?.week === weekKey(c2) ? t.puzzles : 0} puzzles, ${t?.week === weekKey(c2) ? t.supernatural : 0} supernatural.`)))) : null,
     on && s.league!.letters.length ? h("div", {}, h("h3", {}, "Correspondence"),
       h("ul", { class: "jlist" }, s.league!.letters.slice().reverse().map((l) => {
         const r = rivals(c2).find((x) => x.id === l.rival);
-        return h("li", {}, h("strong", {}, r?.name ?? l.rival), h("span", { class: "muted small" }, ` · week of ${l.week}`), h("div", { class: "letter-quip" }, r?.quips?.[l.quip] ?? ""));
+        const list = l.kind === "specialty" ? r?.specialtyQuips : r?.quips;
+        return h("li", {}, h("strong", {}, r?.name ?? l.rival), h("span", { class: "muted small" }, ` · week of ${l.week}${l.kind === "specialty" ? " · on their specialty" : ""}`), h("div", { class: "letter-quip" }, list?.[l.quip] ?? ""));
       }))) : null);
 }
 

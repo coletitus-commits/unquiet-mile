@@ -34,7 +34,10 @@ export interface FightState {
   tells?: number;
 }
 
-export interface LeagueLetter { rival: string; week: string; kind: "overtaken"; quip: number }
+export interface LeagueLetter { rival: string; week: string; kind: "overtaken" | "specialty"; quip: number }
+
+/** This week's accomplishments, counted for the combined league score. Reset each Monday. */
+export interface WeekTally { week: string; invest: number; puzzles: number; supernatural: number }
 
 const sb = (ctx: Ctx): Json => ctx.bundle.sandbox?.json ?? {};
 export const items = (ctx: Ctx): Json[] => (Array.isArray(sb(ctx).items) ? sb(ctx).items : []);
@@ -321,14 +324,76 @@ export function checkCommitment(ctx: Ctx) {
 
 // ------------------------------------------------------------------ rival league
 
-/** A rival's distance so far this week: their weekly pace spread evenly over the week. Never speed-based. */
-export function rivalWeekMm(ctx: Ctx, r: Json): number {
+/** How far through the week we are, 0..1, on the virtual clock. */
+function weekFrac(ctx: Ctx): number {
   const today = localDate(ctx.s.clock.now, ctx.s.clock.zone);
   const dow = dayNumber(today) - dayNumber(weekOf(today));
   const [hh, mm] = new Intl.DateTimeFormat("en-GB", { timeZone: ctx.s.clock.zone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
     .format(new Date(ctx.s.clock.now)).split(":").map(Number);
-  const frac = Math.min(1, (dow + (hh * 60 + mm) / 1440) / 7);
-  return Math.floor(Number(r.weeklyM) * 1000 * frac);
+  return Math.min(1, (dow + (hh * 60 + mm) / 1440) / 7);
+}
+
+/** A rival's distance so far this week: their weekly pace spread evenly over the week. Never speed-based. */
+export function rivalWeekMm(ctx: Ctx, r: Json): number {
+  return Math.floor(Number(r.weeklyM) * 1000 * weekFrac(ctx));
+}
+
+// Combined score, in tenths of a point out of 1000 (100.0). Weights: walking 35, investigation 30,
+// intellectual challenges 25, supernatural discoveries 10. Each part is capped at its target, and walking
+// is capped at your own weekly goal, so extra distance never helps and resting never costs anything.
+export const SCORE_PARTS = ["walk", "invest", "puzzles", "supernatural"] as const;
+export type ScorePart = (typeof SCORE_PARTS)[number];
+export function leagueCfg(ctx: Ctx) {
+  const lg = sb(ctx).league ?? {};
+  const w = lg.weights ?? {}, tg = lg.targets ?? {};
+  return {
+    weights: { walk: Number(w.walk ?? 35), invest: Number(w.invest ?? 30), puzzles: Number(w.puzzles ?? 25), supernatural: Number(w.supernatural ?? 10) } as Record<ScorePart, number>,
+    targets: { invest: Number(tg.invest ?? 12), puzzles: Number(tg.puzzles ?? 4), supernatural: Number(tg.supernatural ?? 5) },
+    defaultGoalM: Number(lg.defaultGoalM ?? 5000),
+  };
+}
+/** Your walking goal for the league: your own weekly commitment if you set one. */
+export function walkGoalMm(ctx: Ctx): number { return (ctx.s.commitment?.weeklyM ?? leagueCfg(ctx).defaultGoalM) * 1000; }
+
+function tally(ctx: Ctx): WeekTally {
+  const wk = weekKey(ctx);
+  const t = ctx.s.weekTally;
+  return t && t.week === wk ? t : { week: wk, invest: 0, puzzles: 0, supernatural: 0 };
+}
+
+/** Fractions (0..1, capped) of each part for you this week. */
+export function myParts(ctx: Ctx): Record<ScorePart, number> {
+  const t = tally(ctx), cfg = leagueCfg(ctx);
+  const cap = (v: number, of: number) => (of > 0 ? Math.min(1, v / of) : 0);
+  return { walk: cap(weekMm(ctx.s), walkGoalMm(ctx)), invest: cap(t.invest, cfg.targets.invest), puzzles: cap(t.puzzles, cfg.targets.puzzles), supernatural: cap(t.supernatural, cfg.targets.supernatural) };
+}
+/** A rival's parts so far: their own end-of-week profile, spread evenly over the week. */
+export function rivalParts(ctx: Ctx, r: Json): Record<ScorePart, number> {
+  const f = weekFrac(ctx), p = r.profile ?? {};
+  const g = (k: ScorePart) => Math.max(0, Math.min(1, Number(p[k] ?? 0.5))) * f;
+  return { walk: g("walk"), invest: g("invest"), puzzles: g("puzzles"), supernatural: g("supernatural") };
+}
+export function scoreOf(ctx: Ctx, parts: Record<ScorePart, number>): number {
+  const w = leagueCfg(ctx).weights;
+  return SCORE_PARTS.reduce((a, k) => a + Math.floor(parts[k] * w[k] * 10), 0);
+}
+
+/** Counts this step's accomplishments for the weekly tally. Developer actions never count. */
+export function tallyEvents(ctx: Ctx, actionType: string) {
+  if (!ctx.bundle.sandbox || actionType.startsWith("DEV_")) return;
+  const spont = new Set(ctx.bundle.sandbox.spontaneous);
+  let inv = 0, puz = 0, sup = 0;
+  for (const e of ctx.events) {
+    if (e.type === "ENCOUNTER_COMPLETED") { if (spont.has(String(e.id))) sup++; else inv++; }
+    else if (e.type === "HOTSPOT_TAPPED" || e.type === "EVIDENCE_GRANTED" || e.type === "DIALOGUE_FINISHED") inv++;
+    else if (e.type === "PUZZLE_SOLVED") puz++;
+    else if (e.type === "CONFRONTATION_ENDED" && e.via === "rite") { puz++; sup++; }
+    else if (e.type === "CONFRONTATION_ENDED" && (e.outcome === "banished" || e.outcome === "pacified")) sup++;
+  }
+  if (!(inv || puz || sup)) return;
+  const t = tally(ctx);
+  ctx.s.weekTally = { week: t.week, invest: t.invest + inv, puzzles: t.puzzles + puz, supernatural: t.supernatural + sup };
+  checkLeague(ctx);
 }
 
 export function setLeague(ctx: Ctx, on: boolean) {
@@ -341,21 +406,25 @@ export function setLeague(ctx: Ctx, on: boolean) {
   if (on) checkLeague(ctx);
 }
 
-/** After walking: a humorous letter from each rival you pass, once per rival per week. */
+/** A humorous letter from each rival you pass on the combined score, once per rival per week, and another
+ *  when you beat them at their specialty. Letters never ask you to walk more or faster. */
 export function checkLeague(ctx: Ctx) {
   const lg = ctx.s.league;
   if (!lg?.on) return;
-  const wk = weekKey(ctx), mine = weekMm(ctx.s);
+  const wk = weekKey(ctx), mineP = myParts(ctx), mine = scoreOf(ctx, mineP);
+  const send = (r: Json, kind: "overtaken" | "specialty", key: string, list: unknown) => {
+    addSorted(lg.passed, key);
+    const quips: string[] = Array.isArray(list) ? list : [];
+    const quip = quips.length ? parseInt(sha256Hex(key).slice(0, 8), 16) % quips.length : 0;
+    lg.letters.push({ rival: r.id, week: wk, kind, quip });
+    emit(ctx, { type: "RIVAL_LETTER", rival: r.id, kind, quip });
+  };
   for (const r of rivals(ctx)) {
+    const rp = rivalParts(ctx, r);
     const key = `${r.id}@${wk}`;
-    if (lg.passed.includes(key)) continue;
-    if (mine > rivalWeekMm(ctx, r) && mine > 0) {
-      addSorted(lg.passed, key);
-      const quips: string[] = Array.isArray(r.quips) ? r.quips : [];
-      const quip = quips.length ? parseInt(sha256Hex(key).slice(0, 8), 16) % quips.length : 0;
-      lg.letters.push({ rival: r.id, week: wk, kind: "overtaken", quip });
-      emit(ctx, { type: "RIVAL_LETTER", rival: r.id, quip });
-    }
+    if (!lg.passed.includes(key) && mine > 0 && mine > scoreOf(ctx, rp)) send(r, "overtaken", key, r.quips);
+    const sp = r.specialty as ScorePart | undefined, skey = `${r.id}#${sp}@${wk}`;
+    if (sp && SCORE_PARTS.includes(sp) && !lg.passed.includes(skey) && mineP[sp] > 0 && mineP[sp] > rp[sp]) send(r, "specialty", skey, r.specialtyQuips);
   }
 }
 
@@ -369,5 +438,5 @@ export function resetMechanic(ctx: Ctx, what: "gear" | "combat" | "commitment" |
   if (what === "gear") delete ctx.s.gear;
   if (what === "combat") { delete ctx.s.fight; delete ctx.s.tuning; delete ctx.s.bestiary; delete ctx.s.befriended; }
   if (what === "commitment") delete ctx.s.commitment;
-  if (what === "league") delete ctx.s.league;
+  if (what === "league") { delete ctx.s.league; delete ctx.s.weekTally; }
 }
