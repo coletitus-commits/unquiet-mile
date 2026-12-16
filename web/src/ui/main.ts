@@ -133,7 +133,8 @@ function describe(e: GameEvent): string | null {
     case "PLACE_NEARBY": return `You're at ${placeName(String(e.place))}.`;
     case "PLACE_LEFT": return null;
     case "NEARBY_ALERT": return `Something may be nearby.`;
-    case "ANOMALY_SPAWNED": return `An anomaly has surfaced${e.forced ? " (developer spawn)" : ""}: ${encTitle(id)}.`;
+    case "ANOMALY_SPAWNED": return `${e.rarity === "rare" ? "Something rare has surfaced" : e.rarity === "uncommon" ? "Something unusual has surfaced" : "An anomaly has surfaced"}${e.forced ? " (developer spawn)" : ""}: ${encTitle(id)}.`;
+    case "QUIET_STRETCH": return null;
     case "ANOMALY_DISMISSED": return "Anomaly dismissed. No penalty.";
     case "EVIDENCE_GRANTED": return `Recorded in your journal: ${evName(id)}.`;
     case "LETTER_RECEIVED": return `A letter has arrived.`;

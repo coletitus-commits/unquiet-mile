@@ -170,6 +170,9 @@ export interface ExploreState {
   pending: { encounterId: string; bucket: number; forced: boolean } | null;
   lastCompletedAt: Record<string, string>;
   completions: Record<string, number>;
+  /** Buckets in a row with nothing, and the last few anomalies (to avoid repeats). Absent until used. */
+  quiet?: number;
+  recent?: string[];
 }
 
 export interface ActionRecord {

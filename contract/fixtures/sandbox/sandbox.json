@@ -8,7 +8,11 @@
     "en.011",
     "en.012",
     "en.013",
-    "en.014"
+    "en.014",
+    "en.015",
+    "en.016",
+    "en.017",
+    "en.018"
   ],
   "bucketM": 250,
   "cooldownH": 24,
@@ -22,7 +26,11 @@
     "en.011": "A dropped calling card",
     "en.012": "The Riddling Cat",
     "en.013": "A doorway that wasn't there",
-    "en.014": "Something tall in the fog"
+    "en.014": "Something tall in the fog",
+    "en.015": "A rival on your patch",
+    "en.016": "A thoughtful lamppost",
+    "en.017": "Rain falling upward",
+    "en.018": "A watch running backwards"
   },
   "items": [
     {
@@ -165,5 +173,51 @@
         ]
       }
     ]
+  },
+  "spawn": {
+    "chance": 0.6,
+    "maxQuiet": 2,
+    "weights": {
+      "common": 60,
+      "uncommon": 25,
+      "rare": 12,
+      "legendary": 3
+    },
+    "table": {
+      "en.010": {
+        "rarity": "common"
+      },
+      "en.011": {
+        "rarity": "common",
+        "cooldownH": 6
+      },
+      "en.012": {
+        "rarity": "uncommon",
+        "inhabitant": "cc.002"
+      },
+      "en.013": {
+        "rarity": "rare",
+        "cooldownH": 48
+      },
+      "en.014": {
+        "rarity": "legendary",
+        "cooldownH": 72,
+        "inhabitant": "cc.004"
+      },
+      "en.015": {
+        "rarity": "uncommon",
+        "inhabitant": "cc.005"
+      },
+      "en.016": {
+        "rarity": "uncommon",
+        "inhabitant": "cc.006"
+      },
+      "en.017": {
+        "rarity": "rare"
+      },
+      "en.018": {
+        "rarity": "common"
+      }
+    }
   }
 }

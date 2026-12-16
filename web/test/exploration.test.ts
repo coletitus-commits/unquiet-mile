@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import { Game, parseCommand } from "../src/engine";
 import { sandboxGame, run, tryCmd } from "./helpers";
 
+// Buckets can be quiet now, but never more than maxQuiet in a row, so a spawn appears within maxQuiet+1 buckets.
+const walkUntilSpawn = (g: Game) => { for (let i = 0; i < 4 && !g.state.explore!.pending; i++) run(g, "walk 250"); };
 const spawns = (g: Game) => g.trace.flatMap((t) => t.events).filter((e) => e.type === "ANOMALY_SPAWNED");
 
 describe("free exploration without a case", () => {
@@ -26,7 +28,7 @@ describe("free exploration without a case", () => {
   });
 
   it("P18: the pick is deterministic for a seed, and differs across seeds", () => {
-    const pick = (seed: number) => { const g = sandboxGame(seed); run(g, "walk 250"); return g.state.explore!.pending!.encounterId; };
+    const pick = (seed: number) => { const g = sandboxGame(seed); walkUntilSpawn(g); return g.state.explore!.pending!.encounterId; };
     expect(pick(1897)).toBe(pick(1897));
     expect(new Set(Array.from({ length: 20 }, (_, i) => pick(i))).size).toBeGreaterThan(1);
   });
@@ -50,14 +52,39 @@ describe("free exploration without a case", () => {
 
   it("dismissing costs nothing and frees the slot", () => {
     const g = sandboxGame();
-    run(g, "walk 250");
+    walkUntilSpawn(g);
     const before = { sov: g.state.ledger.sovereigns, mm: g.state.expedition.creditedLifetimeMm };
     run(g, "dismiss");
     expect(g.state.explore!.pending).toBeNull();
     expect(g.state.ledger.sovereigns).toBe(before.sov);
     expect(g.state.expedition.creditedLifetimeMm).toBe(before.mm);
-    run(g, "walk 250");
+    walkUntilSpawn(g);
     expect(g.state.explore!.pending).not.toBeNull();
+  });
+
+  it("variety: quiet stretches happen but never more than maxQuiet in a row", () => {
+    const g = sandboxGame(42);
+    let quietRun = 0, maxRun = 0, quiets = 0;
+    for (let i = 0; i < 60; i++) {
+      const before = g.trace.length;
+      run(g, "walk 250");
+      const evs = g.trace.slice(before).flatMap((t) => t.events);
+      if (evs.some((e) => e.type === "QUIET_STRETCH")) { quiets++; quietRun++; maxRun = Math.max(maxRun, quietRun); } else quietRun = 0;
+      if (g.state.explore!.pending) run(g, "dismiss");
+    }
+    expect(quiets).toBeGreaterThan(0);
+    expect(maxRun).toBeLessThanOrEqual(2);
+  });
+
+  it("variety: rare encounters turn up less often than common ones", () => {
+    const counts: Record<string, number> = {};
+    for (let s = 0; s < 40; s++) {
+      const g = sandboxGame(s);
+      for (let i = 0; i < 20; i++) { run(g, "walk 250"); if (g.state.explore!.pending) run(g, "dismiss"); }
+      for (const e of spawns(g)) counts[(e as any).rarity] = (counts[(e as any).rarity] ?? 0) + 1;
+    }
+    expect(counts.common ?? 0).toBeGreaterThan(counts.rare ?? 0);
+    expect((counts.rare ?? 0) + (counts.uncommon ?? 0)).toBeGreaterThan(0);
   });
 
   it("exploration off means walking surfaces nothing", () => {

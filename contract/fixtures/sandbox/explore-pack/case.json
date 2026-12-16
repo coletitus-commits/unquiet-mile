@@ -18,6 +18,12 @@
    "text": "The doorway in the wall opens onto a room that is slightly too large.",
    "truth": "undetermined",
    "anomaly": true
+  },
+  {
+   "id": "st.004",
+   "text": "Rain was falling upward over a single paving stone.",
+   "truth": "undetermined",
+   "anomaly": true
   }
  ],
  "characters": [
@@ -44,6 +50,18 @@
    "name": "The Tall Listener",
    "register": "silent",
    "description": "Something very tall that stands in fog and listens. It does not like questions."
+  },
+  {
+   "id": "cc.005",
+   "name": "Inspector Pellow",
+   "register": "officious",
+   "description": "A rival detective from the sandbox league. Convinced you are following him. You are not."
+  },
+  {
+   "id": "cc.006",
+   "name": "The Ponderous Lamppost",
+   "register": "philosophical",
+   "description": "A lamppost that has had a great deal of time to think, and has thought mostly about moths."
   }
  ],
  "evidence": [
@@ -82,6 +100,12 @@
    "id": "ev.014",
    "name": "Gas-fitter's mark",
    "description": "A maker's stamp from a lamp that was removed a century ago."
+  },
+  {
+   "id": "ev.015",
+   "name": "Backwards pocket watch",
+   "description": "It runs anticlockwise and is, by its own account, right twice a day.",
+   "examine": "The maker's name is engraved in mirror writing."
   }
  ],
  "chapters": [
@@ -289,6 +313,91 @@
    "speaker": "c.narrator",
    "kind": "recap",
    "text": "Something tall listened to you for a while, then didn't."
+  },
+  {
+   "id": "ln.050",
+   "speaker": "c.narrator",
+   "kind": "walking",
+   "text": "A man in an overcoat is examining a lamppost with a magnifying glass. He sees you and straightens up."
+  },
+  {
+   "id": "ln.051",
+   "speaker": "cc.005",
+   "kind": "dialogue",
+   "text": "You again. This is my patch, you know. I was examining this lamppost long before you arrived.",
+   "mood": "cross"
+  },
+  {
+   "id": "ln.052",
+   "speaker": "cc.005",
+   "kind": "dialogue",
+   "text": "Clues? Certainly not. Merely... lamp. A great deal of lamp. Good day.",
+   "mood": "anxious"
+  },
+  {
+   "id": "ln.053",
+   "speaker": "cc.005",
+   "kind": "dialogue",
+   "text": "Fine. It flickers in Morse. It says GO AWAY. I assumed it meant you.",
+   "mood": "smug"
+  },
+  {
+   "id": "ln.054",
+   "speaker": "c.narrator",
+   "kind": "recap",
+   "text": "Inspector Pellow insisted this was his patch, then left in a hurry."
+  },
+  {
+   "id": "ln.060",
+   "speaker": "c.narrator",
+   "kind": "walking",
+   "text": "A lamppost clears its throat, which lampposts are not supposed to be able to do."
+  },
+  {
+   "id": "ln.061",
+   "speaker": "cc.006",
+   "kind": "dialogue",
+   "text": "Tell me, walker. If a moth circles a light forever, is it lost, or is it home?",
+   "mood": "wistful"
+  },
+  {
+   "id": "ln.062",
+   "speaker": "cc.006",
+   "kind": "dialogue",
+   "text": "Home, then. How comforting. I shall think about that for the next forty years.",
+   "mood": "pleased"
+  },
+  {
+   "id": "ln.063",
+   "speaker": "cc.006",
+   "kind": "dialogue",
+   "text": "Lost. Yes. I suspected as much. Mind the kerb.",
+   "mood": "wistful"
+  },
+  {
+   "id": "ln.064",
+   "speaker": "cc.006",
+   "kind": "dialogue",
+   "text": "Ah. You've been thinking about it too. I can tell. You walk more thoughtfully now.",
+   "mood": "delighted"
+  },
+  {
+   "id": "ln.065",
+   "speaker": "c.narrator",
+   "kind": "recap",
+   "text": "A lamppost asked you about moths."
+  },
+  {
+   "id": "ln.070",
+   "speaker": "c.narrator",
+   "kind": "walking",
+   "text": "Over one paving stone, and only one, the rain is falling upward."
+  },
+  {
+   "id": "ln.080",
+   "speaker": "c.narrator",
+   "kind": "walking",
+   "text": "Something glints in the gutter: a pocket watch, ticking the wrong way."
   }
  ],
  "letters": [
@@ -509,6 +618,119 @@
    ],
    "autoResolve": {
     "recap": "ln.044",
+    "effects": []
+   }
+  },
+  {
+   "id": "dl.004",
+   "with": "cc.005",
+   "start": "n.01",
+   "nodes": [
+    {
+     "id": "n.01",
+     "line": "ln.051",
+     "choices": [
+      {
+       "text": "Found any clues, Inspector?",
+       "next": "n.02"
+      },
+      {
+       "text": "The lamppost? Tell me everything.",
+       "next": "n.03",
+       "effects": [
+        {
+         "relationship": {
+          "character": "cc.005",
+          "delta": 1
+         }
+        }
+       ]
+      },
+      {
+       "text": "(Tip your hat and walk on.)",
+       "end": true
+      }
+     ]
+    },
+    {
+     "id": "n.02",
+     "line": "ln.052",
+     "end": true
+    },
+    {
+     "id": "n.03",
+     "line": "ln.053",
+     "end": true
+    }
+   ],
+   "autoResolve": {
+    "recap": "ln.054",
+    "effects": []
+   }
+  },
+  {
+   "id": "dl.005",
+   "with": "cc.006",
+   "start": "n.01",
+   "nodes": [
+    {
+     "id": "n.01",
+     "line": "ln.061",
+     "choices": [
+      {
+       "text": "Home.",
+       "next": "n.02",
+       "effects": [
+        {
+         "relationship": {
+          "character": "cc.006",
+          "delta": 1
+         }
+        }
+       ]
+      },
+      {
+       "text": "Lost.",
+       "next": "n.03"
+      },
+      {
+       "text": "I've been thinking about your question since last time.",
+       "when": {
+        "relationship": {
+         "character": "cc.006",
+         "atLeast": 1
+        }
+       },
+       "next": "n.04",
+       "effects": [
+        {
+         "relationship": {
+          "character": "cc.006",
+          "delta": 1
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n.02",
+     "line": "ln.062",
+     "end": true
+    },
+    {
+     "id": "n.03",
+     "line": "ln.063",
+     "end": true
+    },
+    {
+     "id": "n.04",
+     "line": "ln.064",
+     "end": true
+    }
+   ],
+   "autoResolve": {
+    "recap": "ln.065",
     "effects": []
    }
   }
@@ -1090,6 +1312,147 @@
    "onComplete": [
     {
      "startDialogue": "dl.003"
+    }
+   ]
+  },
+  {
+   "id": "en.015",
+   "place": "pl.sb-wayside",
+   "once": false,
+   "channel": "optional",
+   "when": {
+    "always": true
+   },
+   "presentation": {
+    "type": "scene",
+    "image": "assets/img/0001.webp",
+    "veilImage": "assets/img/0011.webp",
+    "line": "ln.050",
+    "creatures": [
+     {
+      "character": "cc.005",
+      "puppet": "figure",
+      "x": 0.42,
+      "y": 0.55,
+      "h": 0.55
+     }
+    ]
+   },
+   "onComplete": [
+    {
+     "startDialogue": "dl.004"
+    }
+   ]
+  },
+  {
+   "id": "en.016",
+   "place": "pl.sb-wayside",
+   "once": false,
+   "channel": "optional",
+   "when": {
+    "always": true
+   },
+   "presentation": {
+    "type": "scene",
+    "image": "assets/img/0005.webp",
+    "veilImage": "assets/img/0015.webp",
+    "line": "ln.060",
+    "creatures": [
+     {
+      "character": "cc.006",
+      "puppet": "lamppost",
+      "x": 0.3,
+      "y": 0.45,
+      "h": 0.8
+     }
+    ]
+   },
+   "onComplete": [
+    {
+     "startDialogue": "dl.005"
+    }
+   ]
+  },
+  {
+   "id": "en.017",
+   "place": "pl.sb-wayside",
+   "once": false,
+   "channel": "optional",
+   "when": {
+    "always": true
+   },
+   "presentation": {
+    "type": "preparedScene",
+    "image": "assets/img/0002.webp",
+    "veilImage": "assets/img/0012.webp",
+    "line": "ln.070",
+    "hotspots": [
+     {
+      "x": 0.5,
+      "y": 0.78,
+      "w": 0.16,
+      "h": 0.12,
+      "animation": "shimmer",
+      "effects": [
+       {
+        "revealAnomaly": "st.004"
+       }
+      ]
+     },
+     {
+      "x": 0.5,
+      "y": 0.45,
+      "w": 0.12,
+      "h": 0.3,
+      "animation": "drift",
+      "when": {
+       "veil": true
+      },
+      "effects": [
+       {
+        "playLine": "ln.007"
+       }
+      ]
+     }
+    ]
+   },
+   "onComplete": [
+    {
+     "currency": 5
+    }
+   ]
+  },
+  {
+   "id": "en.018",
+   "place": "pl.sb-wayside",
+   "once": false,
+   "channel": "optional",
+   "when": {
+    "always": true
+   },
+   "presentation": {
+    "type": "preparedScene",
+    "image": "assets/img/0006.webp",
+    "veilImage": "assets/img/0016.webp",
+    "line": "ln.080",
+    "hotspots": [
+     {
+      "x": 0.62,
+      "y": 0.86,
+      "w": 0.1,
+      "h": 0.08,
+      "animation": "pulse",
+      "effects": [
+       {
+        "giveEvidence": "ev.015"
+       }
+      ]
+     }
+    ]
+   },
+   "onComplete": [
+    {
+     "currency": 5
     }
    ]
   }

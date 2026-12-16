@@ -30,6 +30,8 @@ const PALETTE: Record<string, { body: string; dark: string; eye: string }> = {
   drainpipe: { body: "#6f7a6a", dark: "#3f473c", eye: "#fff7d0" },
   cat: { body: "#1d1b1f", dark: "#000", eye: "#e9c93a" },
   tall: { body: "#0b0d10", dark: "#000", eye: "#dfe8ff" },
+  figure: { body: "#24201c", dark: "#0e0c0a", eye: "#f4ead2" },
+  lamppost: { body: "#2b3030", dark: "#151818", eye: "#ffd98a" },
 };
 
 /** An SVG puppet. viewBox is 100 wide by 140 tall; the feet sit at the bottom centre. */
@@ -54,14 +56,30 @@ export function puppet(kind: string, mood: Mood, talking: boolean): SVGElement {
       svg("path", { d: "M76 132 Q100 120 92 92", stroke: pal.body, "stroke-width": 7, fill: "none", "stroke-linecap": "round", class: "tail" }),
       svg("ellipse", { cx: 50, cy: 66, rx: 28, ry: 25, fill: pal.body }),
       svg("path", { d: "M26 52 L28 26 L42 44 Z M74 52 L72 26 L58 44 Z", fill: pal.body }));
+  } else if (kind === "figure") {
+    // A rival in a frock coat and top hat; the face sits under the brim.
+    parts.push(
+      svg("path", { d: "M26 140 L32 92 Q50 82 68 92 L74 140 Z", fill: pal.body }),
+      svg("path", { d: "M44 92 L50 120 L56 92 Z", fill: "#d8d0c0" }),
+      svg("ellipse", { cx: 50, cy: 62, rx: 20, ry: 24, fill: "#c9b9a3" }),
+      svg("rect", { x: 26, y: 38, width: 48, height: 5, rx: 2, fill: pal.dark }),
+      svg("rect", { x: 34, y: 6, width: 32, height: 34, rx: 2, fill: pal.dark, class: "hat" }));
+  } else if (kind === "lamppost") {
+    // A gas lamp with opinions: the lantern is the head.
+    parts.push(
+      svg("rect", { x: 46, y: 86, width: 8, height: 54, fill: pal.body }),
+      svg("path", { d: "M36 140 L64 140 L58 128 L42 128 Z", fill: pal.dark }),
+      svg("path", { d: "M28 40 L72 40 L66 90 L34 90 Z", fill: "rgba(255,210,120,0.28)", stroke: pal.body, "stroke-width": 4, class: "lamp-glow" }),
+      svg("path", { d: "M24 40 L50 18 L76 40 Z", fill: pal.body }),
+      svg("rect", { x: 47, y: 8, width: 6, height: 12, fill: pal.body }));
   } else if (kind === "tall") {
     parts.push(
       svg("path", { d: "M38 140 L42 30 Q50 0 58 30 L62 140 Z", fill: pal.body, opacity: 0.92 }),
       svg("path", { d: "M42 60 Q20 90 26 136 M58 60 Q80 90 74 136", stroke: pal.body, "stroke-width": 3, fill: "none", opacity: 0.85 }));
   }
   // Face: eyes (blinking), brows and mouth. The tall one has only two pale lights.
-  const eyeY = kind === "tall" ? 24 : kind === "drainpipe" ? 56 : 56, eyeDX = kind === "tall" ? 4 : kind === "cat" ? 11 : 13;
-  const eyeR = kind === "tall" ? 1.6 : kind === "cat" ? 5.5 : 5;
+  const eyeY = kind === "tall" ? 24 : kind === "figure" ? 58 : kind === "lamppost" ? 58 : 56, eyeDX = kind === "tall" ? 4 : kind === "cat" ? 11 : kind === "figure" ? 8 : 13;
+  const eyeR = kind === "tall" ? 1.6 : kind === "cat" ? 5.5 : kind === "figure" ? 2.6 : 5;
   const eyes = svg("g", { class: "eyes", style: `transform-origin:50px ${eyeY}px` },
     svg("ellipse", { cx: 50 - eyeDX, cy: eyeY, rx: eyeR, ry: eyeR * face.eye, fill: pal.eye, class: "eye" }),
     svg("ellipse", { cx: 50 + eyeDX, cy: eyeY, rx: eyeR, ry: eyeR * face.eye, fill: pal.eye, class: "eye" }));
@@ -72,7 +90,7 @@ export function puppet(kind: string, mood: Mood, talking: boolean): SVGElement {
     parts.push(
       svg("path", { d: `M${50 - eyeDX - 8} ${by} L${50 - eyeDX + 8} ${by}`, stroke: pal.dark, "stroke-width": 3.5, "stroke-linecap": "round", transform: `rotate(${face.brow} ${50 - eyeDX} ${by})` }),
       svg("path", { d: `M${50 + eyeDX - 8} ${by} L${50 + eyeDX + 8} ${by}`, stroke: pal.dark, "stroke-width": 3.5, "stroke-linecap": "round", transform: `rotate(${-face.brow} ${50 + eyeDX} ${by})` }));
-    const my = kind === "cat" ? 78 : kind === "drainpipe" ? 78 : 76;
+    const my = kind === "cat" ? 78 : kind === "drainpipe" ? 78 : kind === "figure" ? 74 : 76;
     if (face.mouth) parts.push(svg("g", { transform: `translate(50 ${my})` }, svg("path", { d: face.mouth, stroke: "#1a1815", "stroke-width": 2.5, fill: face.mouth.endsWith("Z") ? "#2a1a18" : "none", "stroke-linecap": "round", class: talking ? "mouth talking" : "mouth" })));
   }
   return svg("svg", { viewBox: "0 0 100 140", class: `puppet p-${kind} mood-${mood} ${talking ? "is-talking" : ""}`, "aria-hidden": "true" }, ...parts);
