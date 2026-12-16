@@ -10,12 +10,14 @@
     "validate:fixtures": "python3 -I ../package-kit/tools/um_package.py validate-world ../contract/fixtures/world-qa-chart && python3 -I ../package-kit/tools/um_package.py validate ../contract/fixtures/case-qa-001 --world ../contract/fixtures/world-qa-chart && python3 -I ../package-kit/tools/um_package.py validate ../contract/fixtures/case-qa-002 --world ../contract/fixtures/world-qa-chart",
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:single": "vite build --config vite.single.config.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
     "typescript": "^5.7.0",
     "vite": "^6.4.6",
+    "vite-plugin-singlefile": "^2.3.4",
     "vitest": "^3.0.0"
   }
 }
