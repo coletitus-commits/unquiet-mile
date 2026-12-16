@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Science
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.SettingsBackupRestore
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
@@ -31,7 +32,7 @@ import androidx.compose.ui.unit.dp
 
 /** The testing workshop: Lens, AR Laboratory, artwork, audio and backups. No story content. */
 @Composable
-fun WorkshopScreen(onLens: () -> Unit, onAr: () -> Unit, onArtwork: () -> Unit, onAudio: () -> Unit, onBackup: () -> Unit) {
+fun WorkshopScreen(onSandbox: () -> Unit, onLens: () -> Unit, onAr: () -> Unit, onArtwork: () -> Unit, onAudio: () -> Unit, onBackup: () -> Unit) {
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -41,6 +42,7 @@ fun WorkshopScreen(onLens: () -> Unit, onAr: () -> Unit, onArtwork: () -> Unit, 
             "Test the camera, AR effects, artwork and sound at your surveyed places, without playing a case. Everything here uses placeholder content.",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        Entry(Icons.Filled.Visibility, "Mechanics Sandbox", "Every game mechanic to try on its own: Spectacles, lenses, creatures, combat, gear, puzzles, conversations, map, journal, rivals and developer controls. No story.", onSandbox)
         Entry(Icons.Filled.CameraAlt, "Cartographer's Lens", "Gothic camera looks: noir, sepia, cold, gaslight, fog, grain. Tune them and save presets.", onLens)
         Entry(Icons.Filled.Science, "AR Laboratory", "Try envelopes, lanterns, apparitions, gargoyles and more at any place, and record what works.", onAr)
         Entry(Icons.Filled.Brush, "Victorian artwork", "Before and after, crossfades, hotspots and lining up the camera with the original photo.", onArtwork)

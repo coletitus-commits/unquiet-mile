@@ -112,6 +112,7 @@ fun AppRoot() {
                 },
                 workshop = {
                     WorkshopScreen(
+                        onSandbox = { nav.navigate("sb") },
                         onLens = { nav.navigate("lab/lens") },
                         onAr = { nav.navigate("lab/ar") },
                         onArtwork = { nav.navigate("lab/artwork") },
@@ -122,6 +123,25 @@ fun AppRoot() {
             )
         }
         composable("settings") { SettingsScreen(onBack = back) }
+        // ---- Mechanics Sandbox: a separate test engine, never the real case.
+        val sbNav = com.unquietmile.app.ui.sandbox.SandboxNav(go = { nav.navigate(it) }, back = back)
+        fun sbRoute(route: String, content: @Composable (androidx.navigation.NavBackStackEntry) -> Unit) =
+            composable(route) { entry -> com.unquietmile.app.ui.sandbox.SandboxScope { content(entry) } }
+        sbRoute("sb") { com.unquietmile.app.ui.sandbox.SandboxHubScreen(sbNav) }
+        sbRoute("sb/explore") { com.unquietmile.app.ui.sandbox.SandboxExploreScreen(sbNav) }
+        sbRoute("sb/spectacles") { com.unquietmile.app.ui.sandbox.SandboxSpectaclesScreen(sbNav) }
+        sbRoute("sb/transform") { com.unquietmile.app.ui.sandbox.SandboxTransformScreen(sbNav) }
+        sbRoute("sb/creatures") { com.unquietmile.app.ui.sandbox.SandboxCreaturesScreen(sbNav) }
+        sbRoute("sb/kit") { com.unquietmile.app.ui.sandbox.SandboxKitScreen(sbNav) }
+        sbRoute("sb/ledger") { com.unquietmile.app.ui.sandbox.SandboxLedgerScreen(sbNav) }
+        sbRoute("sb/journal") { com.unquietmile.app.ui.sandbox.SandboxJournalScreen(sbNav) }
+        sbRoute("sb/map") { com.unquietmile.app.ui.sandbox.SandboxMapScreen(sbNav) }
+        sbRoute("sb/dev") { com.unquietmile.app.ui.sandbox.SandboxDevScreen(sbNav) }
+        sbRoute("sb/places") { CasePlacesScreen(back) }
+        sbRoute("sb/encounter/{id}") { EncounterScreen(it.arguments?.getString("id") ?: "", remote = false, onBack = back, onLens = { nav.navigate("sb/spectacles") }) }
+        sbRoute("sb/dialogue/{id}") { DialogueScreen(it.arguments?.getString("id") ?: "", back) }
+        sbRoute("sb/puzzle/{id}") { PuzzleScreen(it.arguments?.getString("id") ?: "", back) }
+        sbRoute("sb/letter/{id}") { LetterScreen(it.arguments?.getString("id") ?: "", back) }
         composable("lab/lens") { LabLensScreen(back) }
         composable(
             "lab/ar?locationId={locationId}",

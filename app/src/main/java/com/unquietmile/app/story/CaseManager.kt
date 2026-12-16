@@ -28,11 +28,23 @@ import java.time.temporal.TemporalAdjusters
  * saves progress, and turns story events into notifications and narration.
  * All engine access happens on the main thread.
  */
-class CaseManager(private val app: UnquietApp) {
-    val store = PackageStore(app)
+class CaseManager(
+    private val app: UnquietApp,
+    /** Sub-folder for a separate instance (the Mechanics Sandbox uses "sandbox"); null for the real story. */
+    root: String? = null,
+    /** Forces a play mode, so the sandbox always offers dialogues and puzzles interactively. */
+    private val forceMode: String? = null,
+) {
+    private val base = if (root == null) app.filesDir else File(app.filesDir, root)
+    val store = PackageStore(app, File(base, "packages"))
+    val isSandbox = root != null
+
+    /** Spectacles state the engine can test with the veil and lens conditions. */
+    @Volatile var veil: Boolean = false
+    @Volatile var lens: String = "observer"
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private val mutex = Mutex()
-    private val stateDir = File(app.filesDir, "story").apply { mkdirs() }
+    private val stateDir = File(base, "story").apply { mkdirs() }
     private val narrator by lazy { Narrator(app) }
 
     var progress: WorldProgress = WorldProgress()
@@ -148,6 +160,23 @@ class CaseManager(private val app: UnquietApp) {
         bump()
     }
 
+    /** Sandbox: wipes the active case's progress for some mechanics without touching anything else. */
+    suspend fun resetParts(block: (CaseState) -> Unit) = mutex.withLock {
+        val e = engine ?: return@withLock
+        block(e.state)
+        afterChange(e)
+    }
+
+    /** Sandbox: replaces the case state with a fresh one. */
+    suspend fun restartCase() {
+        val id = engine?.state?.caseId ?: return
+        mutex.withLock {
+            withContext(Dispatchers.IO) { File(stateDir, "case-${safe(id)}.json").delete() }
+            engine = null
+        }
+        startCase(id)
+    }
+
     // ------------------------------------------------------------ the engine feed
 
     private data class Snapshot(val todayM: Double, val weekM: Double, val lifetimeM: Double)
@@ -173,12 +202,14 @@ class CaseManager(private val app: UnquietApp) {
             todayM = s.todayM,
             weekM = s.weekM,
             lifetimeM = s.lifetimeM,
-            mode = p.playMode.value,
+            mode = forceMode ?: p.playMode.value,
             intensity = p.intensity.value,
             now = System.currentTimeMillis(),
             daylight = Daylight.isDaylight(pos?.latitude ?: 38.402, pos?.longitude ?: -122.824, System.currentTimeMillis()),
             investigatorName = p.investigatorName.value.ifBlank { "Investigator" },
             investigatorAddress = p.investigatorAddress.value,
+            veil = veil,
+            lens = lens,
         )
     }
 

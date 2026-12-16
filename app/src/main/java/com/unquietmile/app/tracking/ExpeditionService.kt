@@ -194,10 +194,13 @@ class ExpeditionService : Service() {
     private suspend fun onLocation(l: Location) {
         val cases = (application as UnquietApp).cases
         scope.launch { runCatching { cases.ensureLoaded(); cases.onPosition(l) } }
+        val sandbox = (application as UnquietApp).sandbox
+        if (sandbox.started) scope.launch { runCatching { sandbox.ensureReady(); sandbox.onPosition(l) } }
         val walked = expedition?.distanceM ?: 0.0
         if (walked - distanceAtLastStoryRefresh > 100) {
             distanceAtLastStoryRefresh = walked
             scope.launch { runCatching { cases.refresh() } }
+            if (sandbox.started) scope.launch { runCatching { sandbox.refresh() } }
         }
         mutex.withLock {
             val e = expedition ?: return
