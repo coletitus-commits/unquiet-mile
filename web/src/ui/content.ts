@@ -10,6 +10,8 @@ import { loadBundle, type Bundle } from "../engine";
 
 const images = import.meta.glob("../../../contract/fixtures/sandbox/explore-pack/assets/img/*.{webp,png}", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 
+const videos = import.meta.glob("../../../contract/fixtures/sandbox/explore-pack/assets/video/*.{mp4,webm}", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+
 export function loadSandbox(): Bundle {
   return loadBundle({ world, sim, sandbox, cases: [{ cover: exploreCover, case: exploreCase }] }, { publicFixtureOnly: true });
 }
@@ -17,8 +19,9 @@ export function loadSandbox(): Bundle {
 /** Resolves a package-relative asset path ("assets/img/0001.webp") to a served URL, or null. */
 export function assetUrl(path: unknown): string | null {
   if (typeof path !== "string" || path.includes("..")) return null;
-  const key = Object.keys(images).find((k) => k.endsWith("/explore-pack/" + path));
-  return key ? images[key] : null;
+  const all = { ...images, ...videos };
+  const key = Object.keys(all).find((k) => k.endsWith("/explore-pack/" + path));
+  return key ? all[key] : null;
 }
 
 export const BUILD = (import.meta.env.VITE_BUILD as string | undefined) ?? "dev";

@@ -7,7 +7,8 @@
     "en.010",
     "en.011",
     "en.012",
-    "en.013"
+    "en.013",
+    "en.014"
   ],
   "bucketM": 250,
   "cooldownH": 24,
@@ -20,7 +21,8 @@
     "en.010": "A pale light",
     "en.011": "A dropped calling card",
     "en.012": "The Riddling Cat",
-    "en.013": "A doorway that wasn't there"
+    "en.013": "A doorway that wasn't there",
+    "en.014": "Something tall in the fog"
   },
   "items": [
     {

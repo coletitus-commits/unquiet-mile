@@ -169,7 +169,7 @@ export function opticsControls(live: () => void, rerender: () => void, replay: (
     h("h3", {}, "Renderer"),
     seg(optics.renderer, [["webgl", "Shader (WebGL)"], ["css", "Simple (CSS)"]], (v) => { optics.renderer = v; }),
     h("div", { class: "row wrap" },
-      check("Instrument sequence (shutters and dial)", "instrument", rerender), check("Sound", "sound", rerender)),
+      check("Instrument sequence (shutters and dial)", "instrument", rerender), check("Sound (instrument and creature voices)", "sound", rerender)),
     h("h3", {}, "Dark version"),
     seg(optics.dark, [["painted", "Painted image"], ["filter", "Filters only"]], (v) => { optics.dark = v; }),
     h("p", { class: "muted small" }, "Painted uses a separate dark picture. Filters only darkens the ordinary photo, which needs no extra art."),

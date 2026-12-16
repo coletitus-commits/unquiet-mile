@@ -92,16 +92,16 @@ describe("free exploration without a case", () => {
 
   it("conversations remember you: a second visit unlocks a new choice and effects apply once", () => {
     const g = sandboxGame();
-    run(g, "walkto wp.footpath", "safe on", "encounter en.002", "finish", "talk dl.001", "choose 1", "continue", "continue");
+    run(g, "walkto wp.footpath", "safe on", "encounter en.002", "finish", "talk dl.001", "continue", "continue", "choose 1", "continue", "continue");
     expect(g.state.explore!.cs.relationships["cc.001"]).toBe(1);
-    run(g, "walkto wp.archive", "walkto wp.footpath", "safe on", "encounter en.002", "finish", "talk dl.001");
+    run(g, "walkto wp.archive", "walkto wp.footpath", "safe on", "encounter en.002", "finish", "talk dl.001", "continue", "continue");
     const choices = () => g.trace.at(-1);
     expect(choices()).toBeDefined();
     const r = tryCmd(g, "choose dl.001/n.01/c3"); // "Back again" needs two visits
     expect(r.ok).toBe(true);
     run(g, "continue", "continue");
     expect(g.state.explore!.cs.relationships["cc.001"]).toBe(2);
-    run(g, "walkto wp.archive", "walkto wp.footpath", "safe on", "encounter en.002", "finish", "talk dl.001", "choose dl.001/n.01/c4");
+    run(g, "walkto wp.archive", "walkto wp.footpath", "safe on", "encounter en.002", "finish", "talk dl.001", "continue", "continue", "choose dl.001/n.01/c4");
     expect(g.state.explore!.cs.claims.map((c) => c.statement)).toEqual(["st.002"]);
   });
 

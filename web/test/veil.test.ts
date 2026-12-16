@@ -83,8 +83,25 @@ describe("increment 3: puzzles and regard", () => {
 
   it("a change in regard is reported as an event", () => {
     const g = sandboxGame();
-    run(g, "walkto wp.footpath", "safe on", "encounter en.002", "finish", "talk dl.001", "choose 1");
+    run(g, "walkto wp.footpath", "safe on", "encounter en.002", "finish", "talk dl.001", "continue", "continue", "choose 1");
     const ev = g.trace.flatMap((t) => t.events).filter((e) => e.type === "REGARD_CHANGED");
     expect(ev).toEqual([{ type: "REGARD_CHANGED", scope: "explore", character: "cc.001", delta: 1, value: 1 }]);
+  });
+});
+
+describe("phase 2: creatures", () => {
+  it("the gargoyles bicker before Grimsby notices you", () => {
+    const g = sandboxGame();
+    run(g, "walkto wp.footpath", "safe on", "encounter en.002", "finish", "talk dl.001");
+    expect(g.state.dialogue!.nodeId).toBe("n.b1");
+    expect(tryCmd(g, "choose 1").ok).toBe(false);
+    run(g, "continue", "continue");
+    expect(g.state.dialogue!.nodeId).toBe("n.01");
+  });
+
+  it("the Tall Listener remembers how you behaved", () => {
+    const g = sandboxGame();
+    run(g, "safe on", "dev spawn en.014", "encounter en.014", "finish", "talk dl.003", "choose 2");
+    expect(g.state.explore!.cs.relationships["cc.004"]).toBe(1);
   });
 });

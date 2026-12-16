@@ -13,6 +13,7 @@ import { assetUrl, BUILD, loadSandbox } from "./content";
 import { h, svg, store, type Child } from "./dom";
 import { COMPARE_METHODS, LENS_INFO, compareWidget, lensPicker, optics, opticsControls, opticsStage, opticsStyle, playTransition, type CompareMethod } from "./optics";
 import { cond, weekMm } from "../engine/casework";
+import { creatureLayer, keyedVideo, murmur, placementsOf, type Mood, type Placement } from "./creatures";
 import { DEFAULT_TUNING, TUNING_LIMITS, creatures, items, owned, rivalWeekMm, rivals, spells, tuning, weekKey, type CombatTuning } from "../engine/mechanics";
 import type { LensId } from "../engine";
 
@@ -380,6 +381,11 @@ function viewScene() {
       const inst = scope === "explore" ? (s.explore?.completions[en.id] ?? 0) : 0;
       const done = new Set(all.map((_x, i) => i).filter((i) => c.cs.hotspots.includes(inst > 0 ? `${en.id}@${inst}#${i}` : `${en.id}#${i}`)));
       if (img) hotspotLayer(hs, img, el, done);
+      const pl = placementsOf(pr);
+      if (pl.length) {
+        backdrop = { encounterId: en.id, image: url, veilImage: assetUrl(pr.veilImage), placements: pl, scope };
+        if (img) creatureLayer(el, img, pl.map(resolvePlacement), { moods: {}, names: charName, onTap: (p) => tapCreature(en, p) });
+      }
       parts.push(el);
     }
     parts.push(spectaclesBar(veil, lens, hiddenCount));
@@ -401,6 +407,23 @@ function viewScene() {
   if (!parts.length) parts.push(h("p", { class: "muted" }, "Nothing open. Go to the ", h("a", { href: "#map" }, "Map"), ", walk somewhere, stop safely, and open a place or an anomaly."));
   parts.push(logPanel());
   return h("section", { class: "scene" }, parts);
+}
+
+// The scene behind a conversation, so the creatures stay on screen while you talk.
+let backdrop: { encounterId: string; image: string | null; veilImage: string | null; placements: Placement[]; scope: string } | null = null;
+let lastSpoken = "";
+const resolvePlacement = (p: Placement): Placement => (p.video ? { ...p, video: assetUrl(p.video) ?? undefined } : p);
+
+function tapCreature(en: Json, p: Placement) {
+  const dlg = (en.onComplete ?? []).find((e: Json) => e.startDialogue)?.startDialogue;
+  const d = dlg ? pack().dialogues.get(dlg) : null;
+  if (p.character && d && (d.with === p.character || d.nodes.some((n: Json) => pack().lines.get(n.line)?.speaker === p.character))) {
+    const r = act({ type: "FINISH_SCENE" });
+    if (r.ok && game.state.explore?.cs.pendingDialogues.includes(dlg)) act({ type: "OPEN_DIALOGUE", dialogueId: dlg, scope: "explore" });
+    return;
+  }
+  notice = p.character ? `${charName(p.character)} pretends not to notice you.` : `${p.label ?? "It"} drifts out of reach. (This one doesn't talk.)`;
+  render();
 }
 
 function spectaclesBar(veil: boolean, lens: LensId, hidden: number) {
@@ -510,7 +533,25 @@ function dialogueView() {
   const talks = s.explore?.completions ? Object.entries(s.explore.completions).filter(([id]) => c.def.encounters.get(id)?.onComplete?.some((e: Json) => e.startDialogue === d.id)).reduce((a, [, n]) => a + n, 0) : 0;
   const mood = reaction && reaction.character === d.with ? (reaction.delta > 0 ? "pleased" : "cross") : rel >= 2 ? "fond" : rel <= -2 ? "wary" : "neutral";
   const earlier = dl.history.slice(0, -1).map((nid) => d.nodes.find((n: Json) => n.id === nid)).filter(Boolean);
+  const lineMood = (ln?.mood as Mood | undefined) ?? "neutral";
+  const speakerMood: Mood = reaction && reaction.character === who ? (reaction.delta > 0 ? "delighted" : "cross") : lineMood;
+  const key = `${dl.dialogueId}/${dl.nodeId}`;
+  let stageEl: HTMLElement | null = null;
+  if (backdrop && backdrop.placements.some((p) => p.character === d.with)) {
+    const veil = s.veil?.state === "VEIL", lens = (s.veil?.lensId ?? "observer") as LensId;
+    const { el, img } = opticsStage({ image: backdrop.image, veilImage: backdrop.veilImage, veil, lens, label: "photo, simulated", extraClass: "scene-stage dlg-stage" });
+    const moods: Record<string, Mood> = {};
+    for (const p of backdrop.placements) if (p.character) moods[p.character] = p.character === who ? speakerMood : p.character === d.with ? (rel >= 2 ? "fond" : rel <= -2 ? "wary" : "neutral") : "neutral";
+    if (img) creatureLayer(el, img, backdrop.placements.map(resolvePlacement), { speaker: who, moods, names: charName, onTap: () => {} });
+    const sp = backdrop.placements.find((p) => p.character === who);
+    el.append(h("div", { class: `bubble ${sp ? (sp.x > 0.5 ? "left" : "right") : "narrator"}`, style: sp ? `--bx:${Math.round(sp.x * 100)}%;--by:${Math.round((sp.y - sp.h / 2) * 100)}%` : "" },
+      h("strong", {}, charName(who)), h("span", {}, text(ln?.text))));
+    stageEl = el;
+    if (optics.sound && key !== lastSpoken) murmur(sp?.puppet ?? "gargoyle", text(ln?.text));
+  }
+  lastSpoken = key;
   return h("div", { class: "panel dialogue" },
+    stageEl,
     h("div", { class: "dlg-head" },
       h("div", { class: `portrait mood-${mood}`, "aria-hidden": "true" }, charName(who).replace(/^The /, "").slice(0, 1)),
       h("div", {},
@@ -520,7 +561,7 @@ function dialogueView() {
     earlier.length ? h("details", { class: "transcript" }, h("summary", {}, `Earlier in this conversation (${earlier.length})`),
       h("ul", {}, earlier.map((n: Json) => h("li", {}, text(c.def.lines.get(n.line)?.text))))) : null,
     reaction && reaction.character === d.with ? h("p", { class: `reaction ${reaction.delta > 0 ? "up" : "down"}` }, `${charName(d.with)} ${reaction.delta > 0 ? "warms to you." : "cools noticeably."}`) : null,
-    h("p", { class: "said" }, text(ln?.text)),
+    stageEl ? null : h("p", { class: "said" }, text(ln?.text)),
     choices.length
       ? h("ol", { class: "choices" }, choices.map((ch) => h("li", {}, h("button", { class: "choice", onclick: () => act({ type: "CHOOSE", choice: ch.id }) }, ch.choice.text,
           ch.choice.when ? h("span", { class: "tag ready" }, "Remembered") : null))))
@@ -721,8 +762,38 @@ function viewKit() {
       }),
       h("button", { class: "btn small ghost", onclick: () => act({ type: "DEV_TUNE", key: "reset", value: null }) }, "Reset balance"),
       h("h3", {}, "Bestiary"), (s.bestiary ?? []).length ? h("ul", {}, (s.bestiary ?? []).map((b) => h("li", {}, creatureName(b)))) : h("p", { class: "muted small" }, "Nothing banished yet."))));
+  parts.push(creatureLab());
   parts.push(logPanel());
   return h("section", {}, parts);
+}
+
+// Try a creature clip over a photo. The clip stays in this tab; nothing is uploaded.
+const clipLab = { url: null as string | null, key: { similarity: 0.42, smooth: 0.08 }, x: 50, size: 60 };
+function creatureLab() {
+  const inp = h("input", { type: "file", accept: "video/*", "aria-label": "Creature clip" }) as HTMLInputElement;
+  inp.addEventListener("change", () => {
+    const f = inp.files?.[0];
+    if (!f) return;
+    if (clipLab.url) URL.revokeObjectURL(clipLab.url);
+    clipLab.url = URL.createObjectURL(f);
+    render();
+  });
+  const src = clipLab.url ?? assetUrl("assets/video/0001.mp4");
+  const bg = assetUrl("assets/img/0003.webp");
+  const holder = h("div", { class: "clip-holder", style: `left:${clipLab.x}%;height:${clipLab.size}%` }, src ? keyedVideo(src, clipLab.key) : null);
+  const range = (label: string, min: number, max: number, step: number, get: () => number, set: (v: number) => void) => {
+    const r = h("input", { type: "range", min, max, step, value: get(), "aria-label": label }) as HTMLInputElement;
+    r.addEventListener("input", () => { set(Number(r.value)); holder.style.left = `${clipLab.x}%`; holder.style.height = `${clipLab.size}%`; });
+    return h("label", { class: "row" }, h("span", { class: "lbl" }, label), r);
+  };
+  return h("div", { class: "panel" }, h("h3", {}, "Creature lab: video creatures"),
+    h("p", { class: "muted small" }, "Load a green-screen clip (for example from Higgsfield) and the green is removed live in the browser. It works in Chrome, Edge, Firefox and on Android. The clip stays in this tab and is never uploaded. This is a photo overlay, not AR."),
+    h("div", { class: "row wrap" }, h("span", { class: "lbl" }, "Your clip"), inp, clipLab.url ? null : h("span", { class: "muted small" }, "Showing the built-in test clip.")),
+    h("div", { class: "clip-stage" }, bg ? h("img", { src: bg, alt: "" }) : null, holder),
+    range("Key strength", 0.1, 0.8, 0.01, () => clipLab.key.similarity, (v) => { clipLab.key.similarity = v; }),
+    range("Edge softness", 0.01, 0.3, 0.01, () => clipLab.key.smooth, (v) => { clipLab.key.smooth = v; }),
+    range("Position", 5, 95, 1, () => clipLab.x, (v) => { clipLab.x = v; }),
+    range("Size", 10, 100, 1, () => clipLab.size, (v) => { clipLab.size = v; }));
 }
 const TUNE_LABEL: Record<keyof CombatTuning, string> = {
   resolve: "Your resolve", strike: "Strike damage", spellHit: "Spell on weakness", spellMiss: "Other spells", disruptor: "Disruptor damage",

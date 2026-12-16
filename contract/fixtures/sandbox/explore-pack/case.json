@@ -1,136 +1,1097 @@
 {
-  "id": "case.sandbox-explore",
-  "authorNotes": "Kit v1.1 draft: exploration pack (cover.kind = exploration). Placeholder mechanics content only.",
-  "statements": [
-    { "id": "st.001", "text": "A symbol is scratched under the plaza bench.", "truth": "true", "anomaly": true },
-    { "id": "st.002", "text": "The footpath gargoyle claims the lamps gossip after dark.", "truth": "undetermined" },
-    { "id": "st.003", "text": "The doorway in the wall opens onto a room that is slightly too large.", "truth": "undetermined", "anomaly": true }
-  ],
-  "characters": [
-    { "id": "cc.001", "name": "Grimsby", "register": "aristocratic", "description": "A gargoyle on the Willow Footpath. Bored, theatrical, starved of conversation." },
-    { "id": "cc.002", "name": "The Riddling Cat", "register": "street", "description": "A cat who trades in riddles and refuses to explain itself." }
-  ],
-  "evidence": [
-    { "id": "ev.001", "name": "Humming brass key", "description": "A key that hums a semitone flat.", "examine": "The bow is engraved with an eye that is not quite closed." },
-    { "id": "ev.002", "name": "Letter from nobody", "description": "Unsigned, unstamped, and dry despite the weather." },
-    { "id": "ev.010", "name": "Wisp-light in a jar", "description": "A curio. It glows when nobody is looking directly at it." },
-    { "id": "ev.011", "name": "Calling card", "description": "Blank on both sides, which seems deliberate." },
-    { "id": "ev.012", "name": "Door-hinge pin", "description": "Taken from a doorway that was not there yesterday." },
-    { "id": "ev.013", "name": "Veil residue", "description": "A smear of grey light that only exists while the Spectacles are down." },
-    { "id": "ev.014", "name": "Gas-fitter's mark", "description": "A maker's stamp from a lamp that was removed a century ago." }
-  ],
-  "chapters": [ { "id": "ch.01", "title": "Free exploration", "unlock": { "always": true } } ],
-  "beats": [ { "id": "b.001", "chapter": "ch.01", "unlock": { "always": true }, "effects": [ { "playLine": "ln.001" } ] } ],
-  "lines": [
-    { "id": "ln.001", "speaker": "c.narrator", "kind": "monologue", "channel": "narrator", "text": "The Sandbox is open. Nothing here matters, which is exactly why you should touch everything." },
-    { "id": "ln.002", "speaker": "c.narrator", "kind": "recap", "text": "A lamp lights itself as you arrive, then pretends it didn't." },
-    { "id": "ln.003", "speaker": "c.narrator", "kind": "recap", "text": "From the overlook the river looks ordinary. Then it looks back." },
-    { "id": "ln.004", "speaker": "c.narrator", "kind": "recap", "text": "The archive steps hold a stack of puzzles, left out like saucers of milk." },
-    { "id": "ln.005", "speaker": "c.narrator", "kind": "recap", "text": "A pale light bobs at head height, considering you." },
-    { "id": "ln.006", "speaker": "c.narrator", "kind": "recap", "text": "A doorway stands in a wall that had no doorway. It is ajar." },
-    { "id": "ln.007", "speaker": "c.narrator", "kind": "recap", "text": "The door swings inward onto a room that is slightly too large. You close it. Politely." },
-    { "id": "ln.008", "speaker": "c.narrator", "kind": "recap", "text": "The gargoyle on the footpath clears its throat." },
-    { "id": "ln.010", "speaker": "cc.001", "kind": "dialogue", "text": "Ah. A pedestrian. How thrilling. Do go on." },
-    { "id": "ln.011", "speaker": "cc.001", "kind": "dialogue", "text": "Afternoon is a matter of opinion. Mine is that it has gone on long enough." },
-    { "id": "ln.012", "speaker": "cc.001", "kind": "dialogue", "text": "Talking? I've been talking for two hundred years. You are the first to answer." },
-    { "id": "ln.013", "speaker": "cc.001", "kind": "dialogue", "text": "You came back! Nobody comes back. I shall have to revise my opinion of pedestrians." },
-    { "id": "ln.014", "speaker": "cc.001", "kind": "dialogue", "text": "Gossip? The lamps, my dear. The lamps talk after dark. Insufferable." },
-    { "id": "ln.015", "speaker": "cc.001", "kind": "dialogue", "text": "Do come back. Nobody does." },
-    { "id": "ln.016", "speaker": "c.narrator", "kind": "recap", "text": "The gargoyle talks at length about lamps." },
-    { "id": "ln.020", "speaker": "cc.002", "kind": "dialogue", "text": "A riddle for your trouble, detective. Answer it and I may forget I met you." },
-    { "id": "ln.021", "speaker": "c.narrator", "kind": "recap", "text": "The answer was 'stairs'. The cat seems disappointed in you either way." },
-    { "id": "ln.022", "speaker": "c.narrator", "kind": "recap", "text": "The cipher read HELLO. Somebody is being friendly, or pretending to be." },
-    { "id": "ln.023", "speaker": "c.narrator", "kind": "recap", "text": "The answer was a clock." },
-    { "id": "ln.024", "speaker": "c.narrator", "kind": "recap", "text": "The brass lamp was the one telling the truth." }
-  ],
-  "letters": [
-    { "id": "lt.001", "from": "c.commander", "subject": "A letter from nobody", "channel": "optional", "body": "{investigator.address} {investigator.name},\n\nThis letter was found under a bench. It has no sender. It is, nevertheless, addressed to you.\n\n(Placeholder letter.)", "notification": "A letter has arrived", "effects": [ { "giveEvidence": "ev.002" } ] },
-    { "id": "lt.002", "from": "c.commander", "subject": "The Sealed Yard", "channel": "optional", "body": "The Sealed Yard is not open to visitors. Its keeper sends this sketch instead, with apologies and a slightly smug drawing of a padlock.", "notification": "A letter has arrived" },
-    { "id": "lt.010", "from": "c.commander", "subject": "A calling card", "channel": "optional", "body": "Someone left a calling card on your path. It is blank. You get the feeling that is the point.", "notification": "A letter has arrived", "effects": [ { "giveEvidence": "ev.011" } ] }
-  ],
-  "dialogues": [
-    { "id": "dl.001", "with": "cc.001", "start": "n.01",
-      "nodes": [
-        { "id": "n.01", "line": "ln.010", "choices": [
-          { "text": "Good afternoon.", "next": "n.02", "effects": [ { "relationship": { "character": "cc.001", "delta": 1 } } ] },
-          { "text": "Are you... talking?", "next": "n.03" },
-          { "text": "Back again, as promised.", "when": { "visits": { "place": "pl.sb-footpath", "atLeast": 2 } }, "next": "n.04", "effects": [ { "relationship": { "character": "cc.001", "delta": 1 } } ] },
-          { "text": "Any gossip, old stone?", "when": { "relationship": { "character": "cc.001", "atLeast": 2 } }, "next": "n.05" },
-          { "text": "Goodbye.", "end": true }
-        ] },
-        { "id": "n.02", "line": "ln.011", "next": "n.06" },
-        { "id": "n.03", "line": "ln.012", "next": "n.06" },
-        { "id": "n.04", "line": "ln.013", "next": "n.06" },
-        { "id": "n.05", "line": "ln.014", "effects": [ { "assert": { "statement": "st.002", "by": "cc.001" } } ], "next": "n.06" },
-        { "id": "n.06", "line": "ln.015", "end": true }
-      ],
-      "autoResolve": { "recap": "ln.016", "effects": [] } },
-    { "id": "dl.002", "with": "cc.002", "start": "n.01",
-      "nodes": [ { "id": "n.01", "line": "ln.020", "effects": [ { "offerPuzzle": "pz.004" } ], "end": true } ],
-      "autoResolve": { "recap": "ln.021", "effects": [] } }
-  ],
-  "puzzles": [
-    { "id": "pz.001", "type": "cipher", "prompt": "Chalked on the archive step: KHOOR. Shift each letter back by three.", "answer": "HELLO",
-      "hints": [ "K becomes H.", "Every letter moves back three places.", "It's a greeting." ], "onSolve": [ { "currency": 5 } ], "autoResolve": { "recap": "ln.022", "effects": [] } },
-    { "id": "pz.002", "type": "text", "prompt": "What has hands but cannot clap?", "answer": "CLOCK",
-      "hints": [ "It is on a wall or a tower.", "It keeps time." ], "onSolve": [ { "currency": 5 } ], "autoResolve": { "recap": "ln.023", "effects": [] } },
-    { "id": "pz.003", "type": "choice", "prompt": "Three lamps speak. Brass: 'Iron is lying.' Iron: 'Glass is lying.' Glass: 'Brass and Iron are both lying.' Exactly one tells the truth. Which?",
-      "options": [ "Brass", "Iron", "Glass" ], "answer": 1,
-      "hints": [ "Assume Glass is truthful and see what breaks.", "If Iron tells the truth, Glass lies and Brass lies. Check Brass's claim." ],
-      "onSolve": [ { "currency": 10 } ], "autoResolve": { "recap": "ln.024", "effects": [] } },
-    { "id": "pz.004", "type": "text", "prompt": "The cat asks: what goes up and down but never moves?", "answer": "STAIRS",
-      "hints": [ "You are standing near some.", "Archives have lots of them." ], "onSolve": [ { "currency": 5 } ], "autoResolve": { "recap": "ln.021", "effects": [] } },
-    { "id": "pz.005", "type": "order", "prompt": "The lamplighter's rounds, scrambled. The lamp by the bench is lit before the one by the gate. The archive lamp is lit last. The gate lamp is not first. Put them in order.",
-      "options": [ "Gate lamp", "Archive lamp", "Bench lamp" ], "answer": [ 2, 0, 1 ],
-      "hints": [ "The archive lamp goes last.", "Bench comes before gate." ], "onSolve": [ { "currency": 5 } ], "autoResolve": { "recap": "ln.021", "effects": [] } },
-    { "id": "pz.006", "type": "number", "prompt": "Between noon and midnight, how many times do a clock's hands lie exactly on top of each other? Count noon, not midnight.",
-      "answer": 11, "hints": [ "It's fewer than twelve.", "Between 11 and 1 they only meet once, at 12." ], "onSolve": [ { "currency": 5 } ], "autoResolve": { "recap": "ln.021", "effects": [] } }
-  ],
-  "encounters": [
-    { "id": "en.001", "place": "pl.sb-plaza", "once": false, "channel": "optional", "when": { "always": true }, "notification": "Something may be nearby",
-      "presentation": { "type": "preparedScene", "image": "assets/img/0001.webp", "veilImage": "assets/img/0011.webp", "line": "ln.002", "hotspots": [
-        { "x": 0.25, "y": 0.7, "w": 0.16, "h": 0.14, "animation": "pulse", "effects": [ { "sendLetter": "lt.001" } ] },
-        { "x": 0.55, "y": 0.62, "w": 0.12, "h": 0.12, "animation": "shimmer", "effects": [ { "giveEvidence": "ev.001" } ] },
-        { "x": 0.78, "y": 0.82, "w": 0.1, "h": 0.1, "animation": "flicker", "when": { "lens": "cipher" }, "effects": [ { "revealAnomaly": "st.001" } ] },
-        { "x": 0.12, "y": 0.3, "w": 0.1, "h": 0.16, "animation": "pulse", "when": { "lens": "victorian" }, "effects": [ { "giveEvidence": "ev.014" } ] }
-      ] },
-      "fallback": { "type": "scene", "image": "assets/img/0001.webp", "veilImage": "assets/img/0011.webp", "line": "ln.002", "hotspots": [
-        { "x": 0.25, "y": 0.7, "w": 0.16, "h": 0.14, "effects": [ { "sendLetter": "lt.001" } ] },
-        { "x": 0.55, "y": 0.62, "w": 0.12, "h": 0.12, "effects": [ { "giveEvidence": "ev.001" } ] },
-        { "x": 0.78, "y": 0.82, "w": 0.1, "h": 0.1, "when": { "lens": "cipher" }, "effects": [ { "revealAnomaly": "st.001" } ] },
-        { "x": 0.12, "y": 0.3, "w": 0.1, "h": 0.16, "when": { "lens": "victorian" }, "effects": [ { "giveEvidence": "ev.014" } ] }
-      ] },
-      "onComplete": [ { "currency": 5 } ] },
-    { "id": "en.002", "place": "pl.sb-footpath", "once": false, "channel": "optional", "when": { "always": true },
-      "presentation": { "type": "scene", "image": "assets/img/0002.webp", "veilImage": "assets/img/0012.webp", "line": "ln.008" },
-      "fallback": { "type": "scene", "image": "assets/img/0002.webp", "veilImage": "assets/img/0012.webp", "line": "ln.008" },
-      "onComplete": [ { "startDialogue": "dl.001" } ] },
-    { "id": "en.003", "place": "pl.sb-overlook", "once": false, "channel": "optional", "when": { "always": true },
-      "presentation": { "type": "compare", "image": "assets/img/0003.webp", "veilImage": "assets/img/0013.webp", "imageAfter": "assets/img/0004.webp", "line": "ln.003" },
-      "fallback": { "type": "compare", "image": "assets/img/0003.webp", "veilImage": "assets/img/0013.webp", "imageAfter": "assets/img/0004.webp", "line": "ln.003" },
-      "onComplete": [ { "currency": 5 } ] },
-    { "id": "en.004", "place": "pl.sb-archive", "once": false, "channel": "optional", "when": { "always": true },
-      "presentation": { "type": "scene", "image": "assets/img/0005.webp", "veilImage": "assets/img/0015.webp", "line": "ln.004" },
-      "fallback": { "type": "scene", "image": "assets/img/0005.webp", "veilImage": "assets/img/0015.webp", "line": "ln.004" },
-      "onComplete": [ { "offerPuzzle": "pz.001" }, { "offerPuzzle": "pz.002" }, { "offerPuzzle": "pz.003" }, { "offerPuzzle": "pz.005" }, { "offerPuzzle": "pz.006" } ] },
-    { "id": "en.005", "place": "pl.sb-yard", "once": true, "channel": "optional", "when": { "always": true },
-      "presentation": { "type": "scene", "line": "ln.004" },
-      "fallback": { "type": "letter", "letter": "lt.002" },
-      "onComplete": [] },
-    { "id": "en.010", "place": "pl.sb-wayside", "once": false, "channel": "optional", "when": { "always": true },
-      "presentation": { "type": "preparedScene", "image": "assets/img/0006.webp", "veilImage": "assets/img/0016.webp", "line": "ln.005", "hotspots": [
-        { "x": 0.5, "y": 0.4, "w": 0.18, "h": 0.18, "animation": "drift", "effects": [ { "giveEvidence": "ev.010" } ] },
-        { "x": 0.3, "y": 0.72, "w": 0.14, "h": 0.12, "animation": "shimmer", "when": { "veil": true }, "effects": [ { "giveEvidence": "ev.013" } ] } ] },
-      "onComplete": [ { "currency": 5 } ] },
-    { "id": "en.011", "place": "pl.sb-wayside", "once": false, "channel": "optional", "when": { "always": true },
-      "presentation": { "type": "letter", "letter": "lt.010" },
-      "onComplete": [] },
-    { "id": "en.012", "place": "pl.sb-wayside", "once": false, "channel": "optional", "when": { "always": true },
-      "presentation": { "type": "scene", "image": "assets/img/0007.webp", "veilImage": "assets/img/0017.webp", "line": "ln.020" },
-      "onComplete": [ { "startDialogue": "dl.002" } ] },
-    { "id": "en.013", "place": "pl.sb-wayside", "once": false, "channel": "optional", "when": { "always": true },
-      "presentation": { "type": "preparedScene", "image": "assets/img/0008.webp", "veilImage": "assets/img/0018.webp", "line": "ln.006", "hotspots": [
-        { "x": 0.5, "y": 0.55, "w": 0.2, "h": 0.4, "animation": "shimmer", "effects": [ { "playLine": "ln.007" }, { "revealAnomaly": "st.003" }, { "giveEvidence": "ev.012" } ] } ] },
-      "onComplete": [ { "currency": 5 } ] }
-  ]
+ "id": "case.sandbox-explore",
+ "authorNotes": "Kit v1.1 draft: exploration pack (cover.kind = exploration). Placeholder mechanics content only.",
+ "statements": [
+  {
+   "id": "st.001",
+   "text": "A symbol is scratched under the plaza bench.",
+   "truth": "true",
+   "anomaly": true
+  },
+  {
+   "id": "st.002",
+   "text": "The footpath gargoyle claims the lamps gossip after dark.",
+   "truth": "undetermined"
+  },
+  {
+   "id": "st.003",
+   "text": "The doorway in the wall opens onto a room that is slightly too large.",
+   "truth": "undetermined",
+   "anomaly": true
+  }
+ ],
+ "characters": [
+  {
+   "id": "cc.001",
+   "name": "Grimsby",
+   "register": "aristocratic",
+   "description": "A gargoyle on the Willow Footpath. Bored, theatrical, starved of conversation."
+  },
+  {
+   "id": "cc.002",
+   "name": "The Riddling Cat",
+   "register": "street",
+   "description": "A cat who trades in riddles and refuses to explain itself."
+  },
+  {
+   "id": "cc.003",
+   "name": "Cornelius",
+   "register": "anxious",
+   "description": "A drainpipe gargoyle beside Grimsby. Nervous, contrary, convinced it is about to rain."
+  },
+  {
+   "id": "cc.004",
+   "name": "The Tall Listener",
+   "register": "silent",
+   "description": "Something very tall that stands in fog and listens. It does not like questions."
+  }
+ ],
+ "evidence": [
+  {
+   "id": "ev.001",
+   "name": "Humming brass key",
+   "description": "A key that hums a semitone flat.",
+   "examine": "The bow is engraved with an eye that is not quite closed."
+  },
+  {
+   "id": "ev.002",
+   "name": "Letter from nobody",
+   "description": "Unsigned, unstamped, and dry despite the weather."
+  },
+  {
+   "id": "ev.010",
+   "name": "Wisp-light in a jar",
+   "description": "A curio. It glows when nobody is looking directly at it."
+  },
+  {
+   "id": "ev.011",
+   "name": "Calling card",
+   "description": "Blank on both sides, which seems deliberate."
+  },
+  {
+   "id": "ev.012",
+   "name": "Door-hinge pin",
+   "description": "Taken from a doorway that was not there yesterday."
+  },
+  {
+   "id": "ev.013",
+   "name": "Veil residue",
+   "description": "A smear of grey light that only exists while the Spectacles are down."
+  },
+  {
+   "id": "ev.014",
+   "name": "Gas-fitter's mark",
+   "description": "A maker's stamp from a lamp that was removed a century ago."
+  }
+ ],
+ "chapters": [
+  {
+   "id": "ch.01",
+   "title": "Free exploration",
+   "unlock": {
+    "always": true
+   }
+  }
+ ],
+ "beats": [
+  {
+   "id": "b.001",
+   "chapter": "ch.01",
+   "unlock": {
+    "always": true
+   },
+   "effects": [
+    {
+     "playLine": "ln.001"
+    }
+   ]
+  }
+ ],
+ "lines": [
+  {
+   "id": "ln.001",
+   "speaker": "c.narrator",
+   "kind": "monologue",
+   "channel": "narrator",
+   "text": "The Sandbox is open. Nothing here matters, which is exactly why you should touch everything."
+  },
+  {
+   "id": "ln.002",
+   "speaker": "c.narrator",
+   "kind": "recap",
+   "text": "A lamp lights itself as you arrive, then pretends it didn't."
+  },
+  {
+   "id": "ln.003",
+   "speaker": "c.narrator",
+   "kind": "recap",
+   "text": "From the overlook the river looks ordinary. Then it looks back."
+  },
+  {
+   "id": "ln.004",
+   "speaker": "c.narrator",
+   "kind": "recap",
+   "text": "The archive steps hold a stack of puzzles, left out like saucers of milk."
+  },
+  {
+   "id": "ln.005",
+   "speaker": "c.narrator",
+   "kind": "recap",
+   "text": "A pale light bobs at head height, considering you."
+  },
+  {
+   "id": "ln.006",
+   "speaker": "c.narrator",
+   "kind": "recap",
+   "text": "A doorway stands in a wall that had no doorway. It is ajar."
+  },
+  {
+   "id": "ln.007",
+   "speaker": "c.narrator",
+   "kind": "recap",
+   "text": "The door swings inward onto a room that is slightly too large. You close it. Politely."
+  },
+  {
+   "id": "ln.008",
+   "speaker": "c.narrator",
+   "kind": "recap",
+   "text": "The gargoyle on the footpath clears its throat."
+  },
+  {
+   "id": "ln.010",
+   "speaker": "cc.001",
+   "kind": "dialogue",
+   "text": "Ah. A pedestrian. How thrilling. Do go on.",
+   "mood": "bored"
+  },
+  {
+   "id": "ln.011",
+   "speaker": "cc.001",
+   "kind": "dialogue",
+   "text": "Afternoon is a matter of opinion. Mine is that it has gone on long enough.",
+   "mood": "pleased"
+  },
+  {
+   "id": "ln.012",
+   "speaker": "cc.001",
+   "kind": "dialogue",
+   "text": "Talking? I've been talking for two hundred years. You are the first to answer.",
+   "mood": "cross"
+  },
+  {
+   "id": "ln.013",
+   "speaker": "cc.001",
+   "kind": "dialogue",
+   "text": "You came back! Nobody comes back. I shall have to revise my opinion of pedestrians.",
+   "mood": "delighted"
+  },
+  {
+   "id": "ln.014",
+   "speaker": "cc.001",
+   "kind": "dialogue",
+   "text": "Gossip? The lamps, my dear. The lamps talk after dark. Insufferable.",
+   "mood": "scheming"
+  },
+  {
+   "id": "ln.015",
+   "speaker": "cc.001",
+   "kind": "dialogue",
+   "text": "Do come back. Nobody does.",
+   "mood": "wistful"
+  },
+  {
+   "id": "ln.016",
+   "speaker": "c.narrator",
+   "kind": "recap",
+   "text": "The gargoyle talks at length about lamps."
+  },
+  {
+   "id": "ln.020",
+   "speaker": "cc.002",
+   "kind": "dialogue",
+   "text": "A riddle for your trouble, detective. Answer it and I may forget I met you.",
+   "mood": "smug"
+  },
+  {
+   "id": "ln.021",
+   "speaker": "c.narrator",
+   "kind": "recap",
+   "text": "The answer was 'stairs'. The cat seems disappointed in you either way."
+  },
+  {
+   "id": "ln.022",
+   "speaker": "c.narrator",
+   "kind": "recap",
+   "text": "The cipher read HELLO. Somebody is being friendly, or pretending to be."
+  },
+  {
+   "id": "ln.023",
+   "speaker": "c.narrator",
+   "kind": "recap",
+   "text": "The answer was a clock."
+  },
+  {
+   "id": "ln.024",
+   "speaker": "c.narrator",
+   "kind": "recap",
+   "text": "The brass lamp was the one telling the truth."
+  },
+  {
+   "id": "ln.030",
+   "speaker": "cc.001",
+   "kind": "dialogue",
+   "text": "...and I said to the drainpipe, I said, Cornelius, nobody has ever been struck by lightning while being this interesting.",
+   "mood": "pleased"
+  },
+  {
+   "id": "ln.031",
+   "speaker": "cc.003",
+   "kind": "dialogue",
+   "text": "It's going to rain. It's always going to rain. Grimsby, there's someone looking at us.",
+   "mood": "anxious"
+  },
+  {
+   "id": "ln.032",
+   "speaker": "cc.001",
+   "kind": "dialogue",
+   "text": "Don't point, Cornelius. It encourages them. Ah. A pedestrian. How thrilling. Do go on.",
+   "mood": "bored"
+  },
+  {
+   "id": "ln.040",
+   "speaker": "c.narrator",
+   "kind": "walking",
+   "text": "Something tall is standing in the fog. It has been standing there for a while."
+  },
+  {
+   "id": "ln.041",
+   "speaker": "cc.004",
+   "kind": "dialogue",
+   "text": "...",
+   "mood": "ominous"
+  },
+  {
+   "id": "ln.042",
+   "speaker": "cc.004",
+   "kind": "dialogue",
+   "text": "You walk so loudly.",
+   "mood": "ominous"
+  },
+  {
+   "id": "ln.043",
+   "speaker": "cc.004",
+   "kind": "dialogue",
+   "text": "Not yet. Go home by the lit streets.",
+   "mood": "ominous"
+  },
+  {
+   "id": "ln.044",
+   "speaker": "c.narrator",
+   "kind": "recap",
+   "text": "Something tall listened to you for a while, then didn't."
+  }
+ ],
+ "letters": [
+  {
+   "id": "lt.001",
+   "from": "c.commander",
+   "subject": "A letter from nobody",
+   "channel": "optional",
+   "body": "{investigator.address} {investigator.name},\n\nThis letter was found under a bench. It has no sender. It is, nevertheless, addressed to you.\n\n(Placeholder letter.)",
+   "notification": "A letter has arrived",
+   "effects": [
+    {
+     "giveEvidence": "ev.002"
+    }
+   ]
+  },
+  {
+   "id": "lt.002",
+   "from": "c.commander",
+   "subject": "The Sealed Yard",
+   "channel": "optional",
+   "body": "The Sealed Yard is not open to visitors. Its keeper sends this sketch instead, with apologies and a slightly smug drawing of a padlock.",
+   "notification": "A letter has arrived"
+  },
+  {
+   "id": "lt.010",
+   "from": "c.commander",
+   "subject": "A calling card",
+   "channel": "optional",
+   "body": "Someone left a calling card on your path. It is blank. You get the feeling that is the point.",
+   "notification": "A letter has arrived",
+   "effects": [
+    {
+     "giveEvidence": "ev.011"
+    }
+   ]
+  }
+ ],
+ "dialogues": [
+  {
+   "id": "dl.001",
+   "with": "cc.001",
+   "start": "n.b1",
+   "nodes": [
+    {
+     "id": "n.b1",
+     "line": "ln.030",
+     "next": "n.b2"
+    },
+    {
+     "id": "n.b2",
+     "line": "ln.031",
+     "next": "n.01"
+    },
+    {
+     "id": "n.01",
+     "line": "ln.032",
+     "choices": [
+      {
+       "text": "Good afternoon.",
+       "next": "n.02",
+       "effects": [
+        {
+         "relationship": {
+          "character": "cc.001",
+          "delta": 1
+         }
+        }
+       ]
+      },
+      {
+       "text": "Are you... talking?",
+       "next": "n.03"
+      },
+      {
+       "text": "Back again, as promised.",
+       "when": {
+        "visits": {
+         "place": "pl.sb-footpath",
+         "atLeast": 2
+        }
+       },
+       "next": "n.04",
+       "effects": [
+        {
+         "relationship": {
+          "character": "cc.001",
+          "delta": 1
+         }
+        }
+       ]
+      },
+      {
+       "text": "Any gossip, old stone?",
+       "when": {
+        "relationship": {
+         "character": "cc.001",
+         "atLeast": 2
+        }
+       },
+       "next": "n.05"
+      },
+      {
+       "text": "Goodbye.",
+       "end": true
+      }
+     ]
+    },
+    {
+     "id": "n.02",
+     "line": "ln.011",
+     "next": "n.06"
+    },
+    {
+     "id": "n.03",
+     "line": "ln.012",
+     "next": "n.06"
+    },
+    {
+     "id": "n.04",
+     "line": "ln.013",
+     "next": "n.06"
+    },
+    {
+     "id": "n.05",
+     "line": "ln.014",
+     "effects": [
+      {
+       "assert": {
+        "statement": "st.002",
+        "by": "cc.001"
+       }
+      }
+     ],
+     "next": "n.06"
+    },
+    {
+     "id": "n.06",
+     "line": "ln.015",
+     "end": true
+    }
+   ],
+   "autoResolve": {
+    "recap": "ln.016",
+    "effects": []
+   }
+  },
+  {
+   "id": "dl.002",
+   "with": "cc.002",
+   "start": "n.01",
+   "nodes": [
+    {
+     "id": "n.01",
+     "line": "ln.020",
+     "effects": [
+      {
+       "offerPuzzle": "pz.004"
+      }
+     ],
+     "end": true
+    }
+   ],
+   "autoResolve": {
+    "recap": "ln.021",
+    "effects": []
+   }
+  },
+  {
+   "id": "dl.003",
+   "with": "cc.004",
+   "start": "n.01",
+   "nodes": [
+    {
+     "id": "n.01",
+     "line": "ln.041",
+     "choices": [
+      {
+       "text": "Hello?",
+       "next": "n.02",
+       "effects": [
+        {
+         "relationship": {
+          "character": "cc.004",
+          "delta": -1
+         }
+        }
+       ]
+      },
+      {
+       "text": "(Stand very still and listen back.)",
+       "next": "n.03",
+       "effects": [
+        {
+         "relationship": {
+          "character": "cc.004",
+          "delta": 1
+         }
+        }
+       ]
+      },
+      {
+       "text": "(Walk away, calmly.)",
+       "end": true
+      }
+     ]
+    },
+    {
+     "id": "n.02",
+     "line": "ln.042",
+     "end": true
+    },
+    {
+     "id": "n.03",
+     "line": "ln.043",
+     "end": true
+    }
+   ],
+   "autoResolve": {
+    "recap": "ln.044",
+    "effects": []
+   }
+  }
+ ],
+ "puzzles": [
+  {
+   "id": "pz.001",
+   "type": "cipher",
+   "prompt": "Chalked on the archive step: KHOOR. Shift each letter back by three.",
+   "answer": "HELLO",
+   "hints": [
+    "K becomes H.",
+    "Every letter moves back three places.",
+    "It's a greeting."
+   ],
+   "onSolve": [
+    {
+     "currency": 5
+    }
+   ],
+   "autoResolve": {
+    "recap": "ln.022",
+    "effects": []
+   }
+  },
+  {
+   "id": "pz.002",
+   "type": "text",
+   "prompt": "What has hands but cannot clap?",
+   "answer": "CLOCK",
+   "hints": [
+    "It is on a wall or a tower.",
+    "It keeps time."
+   ],
+   "onSolve": [
+    {
+     "currency": 5
+    }
+   ],
+   "autoResolve": {
+    "recap": "ln.023",
+    "effects": []
+   }
+  },
+  {
+   "id": "pz.003",
+   "type": "choice",
+   "prompt": "Three lamps speak. Brass: 'Iron is lying.' Iron: 'Glass is lying.' Glass: 'Brass and Iron are both lying.' Exactly one tells the truth. Which?",
+   "options": [
+    "Brass",
+    "Iron",
+    "Glass"
+   ],
+   "answer": 1,
+   "hints": [
+    "Assume Glass is truthful and see what breaks.",
+    "If Iron tells the truth, Glass lies and Brass lies. Check Brass's claim."
+   ],
+   "onSolve": [
+    {
+     "currency": 10
+    }
+   ],
+   "autoResolve": {
+    "recap": "ln.024",
+    "effects": []
+   }
+  },
+  {
+   "id": "pz.004",
+   "type": "text",
+   "prompt": "The cat asks: what goes up and down but never moves?",
+   "answer": "STAIRS",
+   "hints": [
+    "You are standing near some.",
+    "Archives have lots of them."
+   ],
+   "onSolve": [
+    {
+     "currency": 5
+    }
+   ],
+   "autoResolve": {
+    "recap": "ln.021",
+    "effects": []
+   }
+  },
+  {
+   "id": "pz.005",
+   "type": "order",
+   "prompt": "The lamplighter's rounds, scrambled. The lamp by the bench is lit before the one by the gate. The archive lamp is lit last. The gate lamp is not first. Put them in order.",
+   "options": [
+    "Gate lamp",
+    "Archive lamp",
+    "Bench lamp"
+   ],
+   "answer": [
+    2,
+    0,
+    1
+   ],
+   "hints": [
+    "The archive lamp goes last.",
+    "Bench comes before gate."
+   ],
+   "onSolve": [
+    {
+     "currency": 5
+    }
+   ],
+   "autoResolve": {
+    "recap": "ln.021",
+    "effects": []
+   }
+  },
+  {
+   "id": "pz.006",
+   "type": "number",
+   "prompt": "Between noon and midnight, how many times do a clock's hands lie exactly on top of each other? Count noon, not midnight.",
+   "answer": 11,
+   "hints": [
+    "It's fewer than twelve.",
+    "Between 11 and 1 they only meet once, at 12."
+   ],
+   "onSolve": [
+    {
+     "currency": 5
+    }
+   ],
+   "autoResolve": {
+    "recap": "ln.021",
+    "effects": []
+   }
+  }
+ ],
+ "encounters": [
+  {
+   "id": "en.001",
+   "place": "pl.sb-plaza",
+   "once": false,
+   "channel": "optional",
+   "when": {
+    "always": true
+   },
+   "notification": "Something may be nearby",
+   "presentation": {
+    "type": "preparedScene",
+    "image": "assets/img/0001.webp",
+    "veilImage": "assets/img/0011.webp",
+    "line": "ln.002",
+    "hotspots": [
+     {
+      "x": 0.25,
+      "y": 0.7,
+      "w": 0.16,
+      "h": 0.14,
+      "animation": "pulse",
+      "effects": [
+       {
+        "sendLetter": "lt.001"
+       }
+      ]
+     },
+     {
+      "x": 0.55,
+      "y": 0.62,
+      "w": 0.12,
+      "h": 0.12,
+      "animation": "shimmer",
+      "effects": [
+       {
+        "giveEvidence": "ev.001"
+       }
+      ]
+     },
+     {
+      "x": 0.78,
+      "y": 0.82,
+      "w": 0.1,
+      "h": 0.1,
+      "animation": "flicker",
+      "when": {
+       "lens": "cipher"
+      },
+      "effects": [
+       {
+        "revealAnomaly": "st.001"
+       }
+      ]
+     },
+     {
+      "x": 0.12,
+      "y": 0.3,
+      "w": 0.1,
+      "h": 0.16,
+      "animation": "pulse",
+      "when": {
+       "lens": "victorian"
+      },
+      "effects": [
+       {
+        "giveEvidence": "ev.014"
+       }
+      ]
+     }
+    ]
+   },
+   "fallback": {
+    "type": "scene",
+    "image": "assets/img/0001.webp",
+    "veilImage": "assets/img/0011.webp",
+    "line": "ln.002",
+    "hotspots": [
+     {
+      "x": 0.25,
+      "y": 0.7,
+      "w": 0.16,
+      "h": 0.14,
+      "effects": [
+       {
+        "sendLetter": "lt.001"
+       }
+      ]
+     },
+     {
+      "x": 0.55,
+      "y": 0.62,
+      "w": 0.12,
+      "h": 0.12,
+      "effects": [
+       {
+        "giveEvidence": "ev.001"
+       }
+      ]
+     },
+     {
+      "x": 0.78,
+      "y": 0.82,
+      "w": 0.1,
+      "h": 0.1,
+      "when": {
+       "lens": "cipher"
+      },
+      "effects": [
+       {
+        "revealAnomaly": "st.001"
+       }
+      ]
+     },
+     {
+      "x": 0.12,
+      "y": 0.3,
+      "w": 0.1,
+      "h": 0.16,
+      "when": {
+       "lens": "victorian"
+      },
+      "effects": [
+       {
+        "giveEvidence": "ev.014"
+       }
+      ]
+     }
+    ]
+   },
+   "onComplete": [
+    {
+     "currency": 5
+    }
+   ]
+  },
+  {
+   "id": "en.002",
+   "place": "pl.sb-footpath",
+   "once": false,
+   "channel": "optional",
+   "when": {
+    "always": true
+   },
+   "presentation": {
+    "type": "scene",
+    "image": "assets/img/0002.webp",
+    "veilImage": "assets/img/0012.webp",
+    "line": "ln.008",
+    "creatures": [
+     {
+      "character": "cc.001",
+      "puppet": "gargoyle",
+      "x": 0.33,
+      "y": 0.52,
+      "h": 0.42
+     },
+     {
+      "character": "cc.003",
+      "puppet": "drainpipe",
+      "x": 0.7,
+      "y": 0.47,
+      "h": 0.3
+     }
+    ]
+   },
+   "fallback": {
+    "type": "scene",
+    "image": "assets/img/0002.webp",
+    "veilImage": "assets/img/0012.webp",
+    "line": "ln.008",
+    "creatures": [
+     {
+      "character": "cc.001",
+      "puppet": "gargoyle",
+      "x": 0.33,
+      "y": 0.52,
+      "h": 0.42
+     },
+     {
+      "character": "cc.003",
+      "puppet": "drainpipe",
+      "x": 0.7,
+      "y": 0.47,
+      "h": 0.3
+     }
+    ]
+   },
+   "onComplete": [
+    {
+     "startDialogue": "dl.001"
+    }
+   ]
+  },
+  {
+   "id": "en.003",
+   "place": "pl.sb-overlook",
+   "once": false,
+   "channel": "optional",
+   "when": {
+    "always": true
+   },
+   "presentation": {
+    "type": "compare",
+    "image": "assets/img/0003.webp",
+    "veilImage": "assets/img/0013.webp",
+    "imageAfter": "assets/img/0004.webp",
+    "line": "ln.003"
+   },
+   "fallback": {
+    "type": "compare",
+    "image": "assets/img/0003.webp",
+    "veilImage": "assets/img/0013.webp",
+    "imageAfter": "assets/img/0004.webp",
+    "line": "ln.003"
+   },
+   "onComplete": [
+    {
+     "currency": 5
+    }
+   ]
+  },
+  {
+   "id": "en.004",
+   "place": "pl.sb-archive",
+   "once": false,
+   "channel": "optional",
+   "when": {
+    "always": true
+   },
+   "presentation": {
+    "type": "scene",
+    "image": "assets/img/0005.webp",
+    "veilImage": "assets/img/0015.webp",
+    "line": "ln.004"
+   },
+   "fallback": {
+    "type": "scene",
+    "image": "assets/img/0005.webp",
+    "veilImage": "assets/img/0015.webp",
+    "line": "ln.004"
+   },
+   "onComplete": [
+    {
+     "offerPuzzle": "pz.001"
+    },
+    {
+     "offerPuzzle": "pz.002"
+    },
+    {
+     "offerPuzzle": "pz.003"
+    },
+    {
+     "offerPuzzle": "pz.005"
+    },
+    {
+     "offerPuzzle": "pz.006"
+    }
+   ]
+  },
+  {
+   "id": "en.005",
+   "place": "pl.sb-yard",
+   "once": true,
+   "channel": "optional",
+   "when": {
+    "always": true
+   },
+   "presentation": {
+    "type": "scene",
+    "line": "ln.004"
+   },
+   "fallback": {
+    "type": "letter",
+    "letter": "lt.002"
+   },
+   "onComplete": []
+  },
+  {
+   "id": "en.010",
+   "place": "pl.sb-wayside",
+   "once": false,
+   "channel": "optional",
+   "when": {
+    "always": true
+   },
+   "presentation": {
+    "type": "preparedScene",
+    "image": "assets/img/0006.webp",
+    "veilImage": "assets/img/0016.webp",
+    "line": "ln.005",
+    "hotspots": [
+     {
+      "x": 0.5,
+      "y": 0.4,
+      "w": 0.18,
+      "h": 0.18,
+      "animation": "drift",
+      "effects": [
+       {
+        "giveEvidence": "ev.010"
+       }
+      ]
+     },
+     {
+      "x": 0.3,
+      "y": 0.72,
+      "w": 0.14,
+      "h": 0.12,
+      "animation": "shimmer",
+      "when": {
+       "veil": true
+      },
+      "effects": [
+       {
+        "giveEvidence": "ev.013"
+       }
+      ]
+     }
+    ],
+    "creatures": [
+     {
+      "puppet": "video",
+      "video": "assets/video/0001.mp4",
+      "label": "Wisp (green-screen video test)",
+      "x": 0.78,
+      "y": 0.5,
+      "h": 0.5
+     }
+    ]
+   },
+   "onComplete": [
+    {
+     "currency": 5
+    }
+   ]
+  },
+  {
+   "id": "en.011",
+   "place": "pl.sb-wayside",
+   "once": false,
+   "channel": "optional",
+   "when": {
+    "always": true
+   },
+   "presentation": {
+    "type": "letter",
+    "letter": "lt.010"
+   },
+   "onComplete": []
+  },
+  {
+   "id": "en.012",
+   "place": "pl.sb-wayside",
+   "once": false,
+   "channel": "optional",
+   "when": {
+    "always": true
+   },
+   "presentation": {
+    "type": "scene",
+    "image": "assets/img/0007.webp",
+    "veilImage": "assets/img/0017.webp",
+    "line": "ln.020",
+    "creatures": [
+     {
+      "character": "cc.002",
+      "puppet": "cat",
+      "x": 0.55,
+      "y": 0.68,
+      "h": 0.3
+     }
+    ]
+   },
+   "onComplete": [
+    {
+     "startDialogue": "dl.002"
+    }
+   ]
+  },
+  {
+   "id": "en.013",
+   "place": "pl.sb-wayside",
+   "once": false,
+   "channel": "optional",
+   "when": {
+    "always": true
+   },
+   "presentation": {
+    "type": "preparedScene",
+    "image": "assets/img/0008.webp",
+    "veilImage": "assets/img/0018.webp",
+    "line": "ln.006",
+    "hotspots": [
+     {
+      "x": 0.5,
+      "y": 0.55,
+      "w": 0.2,
+      "h": 0.4,
+      "animation": "shimmer",
+      "effects": [
+       {
+        "playLine": "ln.007"
+       },
+       {
+        "revealAnomaly": "st.003"
+       },
+       {
+        "giveEvidence": "ev.012"
+       }
+      ]
+     }
+    ]
+   },
+   "onComplete": [
+    {
+     "currency": 5
+    }
+   ]
+  },
+  {
+   "id": "en.014",
+   "place": "pl.sb-wayside",
+   "once": false,
+   "channel": "optional",
+   "when": {
+    "always": true
+   },
+   "presentation": {
+    "type": "scene",
+    "image": "assets/img/0003.webp",
+    "veilImage": "assets/img/0013.webp",
+    "line": "ln.040",
+    "creatures": [
+     {
+      "character": "cc.004",
+      "puppet": "tall",
+      "x": 0.62,
+      "y": 0.5,
+      "h": 0.85
+     }
+    ]
+   },
+   "onComplete": [
+    {
+     "startDialogue": "dl.003"
+    }
+   ]
+  }
+ ]
 }
